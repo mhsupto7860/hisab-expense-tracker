@@ -27,7 +27,7 @@ Serve the folder from localhost or GitHub Pages (HTTPS) in a current browser. Cr
 
 ## Quality checks
 
-Pull requests and pushes run both the static smoke check and Chromium end-to-end tests in `.github/workflows/quality.yml`. Browser tests cover decimal totals, JSON export/import round trips, Excel ZIP output, print report content, invalid backup rejection, concurrent multi-tab additions and stale-edit conflict handling. Run locally with `npm install`, `npx playwright install chromium`, then `npm run test:browser`. CI also uploads a Playwright report on completion.
+Pull requests and pushes run the static smoke check plus Playwright end-to-end tests in Chromium, Firefox and WebKit through `.github/workflows/quality.yml`. Tests cover decimal totals, automatic-backup recovery, JSON export/import, Excel ZIP integrity, Chromium PDF generation, invalid backup rejection, multi-tab additions and stale edit/settings/restore conflicts, unsupported-lock behavior, responsive overflow and keyboard focus trapping. Run locally with `npm install`, `npx playwright install chromium firefox webkit`, then `npm test`. CI uploads the Playwright report on completion.
 
 ## Deployment
 
