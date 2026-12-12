@@ -8,11 +8,18 @@ async function resetApp(page) {
   await page.reload();
 }
 
+async function fillAmount(page, amount) {
+  const field = page.locator("#amount");
+  await field.fill(String(amount));
+  await page.waitForTimeout(60);
+  expect(Number(await field.inputValue())).toBe(Number(amount));
+}
+
 async function addTransaction(page, { title, amount, type = "expense", date = "2026-12-12" }) {
   await page.locator("#addButton").click();
   if (type === "income") await page.locator('.type-option[data-type="income"]').click();
   await page.locator("#title").fill(title);
-  await page.locator("#amount").fill(String(amount));
+  await fillAmount(page, amount);
   await page.locator("#date").fill(date);
   await page.locator("#saveButton").click();
   await expect.poll(async () => page.evaluate(({ key, expectedTitle }) => {
@@ -245,9 +252,9 @@ test("two tabs preserve concurrent additions and reject stale edits", async ({ c
   ]);
 
   await page.locator(".transaction-row").filter({ hasText: "initial record" }).locator('[data-action="edit"]').click();
-  await page.locator("#amount").fill("99.00");
+  await fillAmount(page, "99.00");
   await second.locator(".transaction-row").filter({ hasText: "initial record" }).locator('[data-action="edit"]').click();
-  await second.locator("#amount").fill("88.00");
+  await fillAmount(second, "88.00");
   await second.locator("#saveButton").click();
   await page.locator("#saveButton").click();
   await expect(page.locator("#toast")).toContainText("অন্য ট্যাব থেকে");
@@ -261,9 +268,9 @@ test("preserves edits to different records made concurrently in separate tabs", 
   await addTransaction(page, { title: "record A", amount: "10.00" });
   await addTransaction(page, { title: "record B", amount: "20.00" });
   await page.locator(".transaction-row").filter({ hasText: "record A" }).locator('[data-action="edit"]').click();
-  await page.locator("#amount").fill("11.00");
+  await fillAmount(page, "11.00");
   await second.locator(".transaction-row").filter({ hasText: "record B" }).locator('[data-action="edit"]').click();
-  await second.locator("#amount").fill("22.00");
+  await fillAmount(second, "22.00");
   await Promise.all([
     page.locator("#saveButton").click(),
     second.locator("#saveButton").click()
@@ -305,7 +312,7 @@ test("stale settings and backup restores cannot overwrite another tab", async ({
   await page.locator("#closeBackup").click();
 
   await second.locator(".transaction-row").filter({ hasText: "restore conflict record" }).locator('[data-action="edit"]').click();
-  await second.locator("#amount").fill("13.00");
+  await fillAmount(second, "13.00");
   await second.locator("#saveButton").click();
   await expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/);
   await page.locator("#backupButton").click();
@@ -397,7 +404,7 @@ test("does not resurrect a record deleted in another tab", async ({ context, pag
   await second.goto("/");
   await addTransaction(page, { title: "delete conflict", amount: "25.00" });
   await page.locator(".transaction-row").filter({ hasText: "delete conflict" }).locator('[data-action="edit"]').click();
-  await page.locator("#amount").fill("30.00");
+  await fillAmount(page, "30.00");
   second.once("dialog", (dialog) => dialog.accept());
   await second.locator(".transaction-row").filter({ hasText: "delete conflict" }).locator('[data-action="delete"]').click();
   await page.locator("#saveButton").click();
