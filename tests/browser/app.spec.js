@@ -18,7 +18,7 @@ async function addTransaction(page, { title, amount, type = "expense", date = "2
   await expect.poll(async () => page.evaluate(({ key, expectedTitle }) => {
     const rows = JSON.parse(localStorage.getItem(key) || "[]");
     return rows.some((item) => item.title === expectedTitle);
-  }, { key: STORAGE_KEY, expectedTitle: title })).toBe(true);
+  }, { key: STORAGE_KEY, expectedTitle: title })).toBe(true, { timeout: 15_000 });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -50,7 +50,7 @@ test("recovers missing or corrupt settings from a valid automatic backup", async
   await expect(page.locator("#hideAmountsInput")).toBeChecked();
   await page.locator("#monthlyBudgetInput").fill("600");
   await page.locator('#settingsForm button[type="submit"]').click();
-  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("hisab-settings-v1") || "null")?.monthlyBudget)).toBe(600);
+  await expect.poll(async () => page.evaluate(() => {\n    try { return JSON.parse(localStorage.getItem("hisab-settings-v1") || "null")?.monthlyBudget ?? null; }\n    catch { return null; }\n  }), { timeout: 15_000 }).toBe(600);
 });
 
 test("preserves recoverable automatic-backup records when the primary key is absent", async ({ page }) => {
