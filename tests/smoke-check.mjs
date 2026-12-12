@@ -26,8 +26,8 @@ for (const marker of [
   assert.ok(html.includes(marker), "Expected app safeguard or feature: " + marker);
 }
 
-const amountAccumulators = (html.match(/sum \\+ Math\\.round\\(item\\.amount \\* 100\\)/g) || []).length;
+const amountAccumulators = (html.match(/sum \+ Math\.round\(item\.amount \* 100\)/g) || []).length;
 assert.equal(amountAccumulators, 12, "All monetary totals must accumulate integer minor units");
-assert.equal((html.match(/sum \\+ item\\.amount/g) || []).length, 0, "No floating-point amount accumulator should remain");
+assert.equal((html.match(/sum \+ item\.amount/g) || []).length, 0, "No floating-point amount accumulator should remain");
 
 console.log("Static smoke check passed.");
