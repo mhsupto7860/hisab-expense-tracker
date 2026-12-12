@@ -1,0 +1,131 @@
+import { test, expect } from "@playwright/test";
+
+const STORAGE_KEY = "hisab-transactions-v1";
+const SETTINGS_KEY = "hisab-settings-v1";
+const AUTO_BACKUP_KEY = "hisab-auto-backup-v1";
+
+async function resetApp(page) {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+}
+
+async function addTransaction(page, { title, amount, type = "expense", date = "2026-12-12" }) {
+  await page.locator("#addButton").click();
+  if (type === "income") await page.locator('.type-option[data-type="income"]').click();
+  await page.locator("#title").fill(title);
+  await page.locator("#amount").fill(String(amount));
+  await page.locator("#date").fill(date);
+  await page.locator("#saveButton").click();
+  await expect.poll(async () => page.evaluate((key) => {
+    const rows = JSON.parse(localStorage.getItem(key) || "[]");
+    return rows.some((item) => item.title === title);
+  }, STORAGE_KEY)).toBe(true);
+}
+
+test.beforeEach(async ({ page }) => {
+  await resetApp(page);
+});
+
+test("adds income and expenses with exact paisa totals", async ({ page }) => {
+  await addTransaction(page, { title: "decimal expense", amount: "0.10" });
+  await addTransaction(page, { title: "decimal income", amount: "0.20", type: "income" });
+  const data = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  expect(data).toHaveLength(2);
+  expect(data.map((item) => item.amount).sort()).toEqual([0.1, 0.2]);
+  const totals = await page.evaluate(() => ({
+    income: document.querySelector("#incomeTotal").textContent,
+    expense: document.querySelector("#expenseTotal").textContent,
+    balance: document.querySelector("#balance").textContent
+  }));
+  expect(totals.income).toContain("০.২০");
+  expect(totals.expense).toContain("০.১০");
+  expect(totals.balance).toContain("০.১০");
+});
+
+test("exports a valid JSON backup and restores it without data loss", async ({ page }) => {
+  await addTransaction(page, { title: "backup round trip", amount: "1234.56" });
+  const expected = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+  await page.locator("#backupButton").click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#exportBackup").click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  const fs = await import("node:fs/promises");
+  const backup = JSON.parse(await fs.readFile(path, "utf8"));
+  expect(backup.app).toBe("hisab-expense-tracker");
+  expect(backup.version).toBe(1);
+  expect(backup.transactions).toEqual(expected);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("#backupButton").click();
+  await page.locator("#backupFile").setInputFiles({
+    name: "round-trip.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY)).toEqual(expected);
+  await expect(page.locator("#toast")).toContainText("ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে");
+});
+
+test("exports an Excel workbook with a ZIP signature and renders print report data", async ({ page }) => {
+  await addTransaction(page, { title: "export check", amount: "45.67" });
+  const excelDownload = page.waitForEvent("download");
+  await page.locator("#exportExcel").click();
+  const excel = await excelDownload;
+  const fs = await import("node:fs/promises");
+  const bytes = await fs.readFile(await excel.path());
+  expect(bytes.subarray(0, 4).toString("hex")).toBe("504b0304");
+
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator("#exportPdf").click();
+  await expect(page.locator("#printReportContent")).toContainText("export check");
+});
+
+test("two tabs keep concurrent additions and reject stale edits", async ({ context, page }) => {
+  const second = await context.newPage();
+  await second.goto("/");
+  await addTransaction(page, { title: "initial record", amount: "10.00" });
+  await expect.poll(async () => second.locator("#transactionList").textContent()).toContain("initial record");
+
+  await page.locator("#addButton").click();
+  await page.locator("#title").fill("tab one addition");
+  await page.locator("#amount").fill("1.11");
+  await page.locator("#date").fill("2026-12-12");
+
+  await second.locator("#addButton").click();
+  await second.locator("#title").fill("tab two addition");
+  await second.locator("#amount").fill("2.22");
+  await second.locator("#date").fill("2026-12-12");
+
+  await Promise.all([
+    page.locator("#saveButton").click(),
+    second.locator("#saveButton").click()
+  ]);
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]").length, STORAGE_KEY)).toBe(3);
+
+  await page.locator('[data-action="edit"]').first().click();
+  await page.locator("#amount").fill("99.00");
+  await second.locator('[data-action="edit"]').first().click();
+  await second.locator("#amount").fill("88.00");
+  await second.locator("#saveButton").click();
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#toast")).toContainText("অন্য ট্যাব থেকে");
+  const finalRows = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
+  expect(finalRows.find((item) => item.title === "initial record").amount).toBe(88);
+});
+
+test("invalid imported backup is rejected and leaves current data untouched", async ({ page }) => {
+  await addTransaction(page, { title: "keep this record", amount: "9.99" });
+  const before = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
+  await page.locator("#backupButton").click();
+  await page.locator("#backupFile").setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ app: "not-hisab", version: 1 }))
+  });
+  await expect(page.locator("#backupStatus")).toContainText("সমর্থিত ব্যাকআপ নয়");
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(before);
+});
