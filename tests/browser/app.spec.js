@@ -25,6 +25,33 @@ test.beforeEach(async ({ page }) => {
   await resetApp(page);
 });
 
+test("preserves recoverable automatic-backup records when the primary key is absent", async ({ page }) => {
+  const legacy = [{
+    id: "legacy-auto-backup-record",
+    title: "recovered legacy record",
+    amount: 77.77,
+    date: "2026-12-12",
+    category: "food",
+    type: "expense"
+  }];
+  await page.evaluate((items) => {
+    localStorage.setItem("hisab-auto-backup-v1", JSON.stringify({
+      app: "hisab-expense-tracker",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: { language: "bn", currency: "BDT", monthlyBudget: 0, hideAmounts: false, pinHash: null, pinSalt: null },
+      transactions: items
+    }));
+  }, legacy);
+  await page.reload();
+  await expect(page.locator("#transactionList")).toContainText("recovered legacy record");
+  await addTransaction(page, { title: "new after recovery", amount: "2.00" });
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
+  expect(stored.map((item) => item.id)).toContain("legacy-auto-backup-record");
+  expect(stored.map((item) => item.title)).toContain("new after recovery");
+  expect(stored).toHaveLength(2);
+});
+
 test("adds income and expenses with exact paisa totals", async ({ page }) => {
   await addTransaction(page, { title: "decimal expense", amount: "0.10" });
   await addTransaction(page, { title: "decimal income", amount: "0.20", type: "income" });
