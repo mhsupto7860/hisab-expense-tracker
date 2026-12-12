@@ -1570,18 +1570,16 @@
             }
           }
           try {
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+            const expectedSettings = settingsSnapshotAtOpen ? JSON.parse(settingsSnapshotAtOpen) : settings;
+            const backupSaved = await persistSettings(nextSettings, expectedSettings);
+            refreshLockButton();
+            render();
+            closeSettings();
+            showToast(backupSaved ? "সেটিংস সংরক্ষণ হয়েছে" : "সেটিংস সংরক্ষণ হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি");
           } catch (error) {
             console.error("Could not save settings:", error);
-            showToast("সেটিংস সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।");
-            return;
+            showToast(error instanceof Error ? error.message : "সেটিংস সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
           }
-          settings = nextSettings;
-          refreshLockButton();
-          render();
-          const backupSaved = saveAutomaticBackup(transactions, settings);
-          closeSettings();
-          showToast(backupSaved ? "সেটিংস সংরক্ষণ হয়েছে" : "সেটিংস সংরক্ষণ হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি");
         });
         let failedPinAttempts = 0;
         let pinCooldownTimer = null;
@@ -1677,7 +1675,7 @@
           }
         });
         document.querySelectorAll(".type-option").forEach((button) => button.addEventListener("click", () => setType(button.dataset.type)));
-        els.form.addEventListener("submit", (event) => {
+        els.form.addEventListener("submit", async (event) => {
           event.preventDefault();
           if (!els.form.reportValidity()) return;
           const formData = new FormData(els.form);
@@ -1697,20 +1695,31 @@
             type: selectedType
           };
           const wasEditing = Boolean(editingId);
-          const nextTransactions = wasEditing
-            ? transactions.map((item) => item.id === editingId ? transaction : item)
-            : [...transactions, transaction];
-          const result = saveTransactions(nextTransactions);
-          if (!result.saved) return;
-          transactions = nextTransactions;
-          render();
-          closeModal();
-          const successMessage = wasEditing ? "লেনদেনের তথ্য পরিবর্তন হয়েছে" : "নতুন লেনদেন যোগ হয়েছে";
-          showToast(!result.backupSaved
-            ? `${successMessage}, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি`
-            : result.nearLimit
-              ? `${successMessage}। স্টোরেজের সতর্কতা দেখুন`
-              : successMessage);
+          const original = editingOriginal ? { ...editingOriginal } : null;
+          try {
+            const result = await persistTransactions((latestTransactions) => {
+              if (wasEditing) {
+                const current = latestTransactions.find((item) => item.id === editingId);
+                if (!current || JSON.stringify(current) !== JSON.stringify(original)) {
+                  throw new Error("এই লেনদেনটি অন্য ট্যাব থেকে পরিবর্তিত বা মুছে ফেলা হয়েছে। সর্বশেষ তথ্য লোড হয়েছে; আবার সম্পাদনা করুন।");
+                }
+                return latestTransactions.map((item) => item.id === editingId ? transaction : item);
+              }
+              return [...latestTransactions, transaction];
+            });
+            render();
+            closeModal();
+            const successMessage = wasEditing ? "লেনদেনের তথ্য পরিবর্তন হয়েছে" : "নতুন লেনদেন যোগ হয়েছে";
+            showToast(!result.backupSaved
+              ? `${successMessage}, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি`
+              : result.nearLimit
+                ? `${successMessage}। স্টোরেজের সতর্কতা দেখুন`
+                : successMessage);
+          } catch (error) {
+            transactions = loadTransactions();
+            render();
+            showToast(error instanceof Error ? error.message : "তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
+          }
         });
         els.list.addEventListener("click", (event) => {
           const button = event.target.closest("button[data-action]");
