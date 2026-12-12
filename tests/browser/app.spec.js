@@ -241,6 +241,13 @@ test("refuses to write when cross-tab locking is unavailable", async ({ browser 
   await page.locator("#saveButton").click();
   await expect(page.locator("#toast")).toContainText("আধুনিক ব্রাউজার");
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+  await page.locator("#backupButton").click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#exportBackup").click();
+  const download = await downloadPromise;
+  const fs = await import("node:fs/promises");
+  const backup = JSON.parse(await fs.readFile(await download.path(), "utf8"));
+  expect(backup.transactions).toEqual([]);
   await context.close();
 });
 
