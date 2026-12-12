@@ -1019,6 +1019,23 @@
           return local.toISOString().slice(0, 10);
         }
 
+        function sumAmounts(items) {
+          const minorUnits = items.reduce((sum, item) => {
+            const value = Math.round(item.amount * 100);
+            if (!Number.isSafeInteger(value) || !Number.isSafeInteger(sum + value)) {
+              throw new Error("হিসাবের মোট পরিমাণ নিরাপদ সীমা অতিক্রম করেছে।");
+            }
+            return sum + value;
+          }, 0);
+          return minorUnits / 100;
+        }
+
+        function isValidISODate(value) {
+          if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+          const date = dateFromString(value);
+          return Number.isFinite(date.getTime()) && localDateString(date) === value;
+        }
+
         function money(value) { return `${value < 0 ? "−" : ""}৳${numberFormat.format(Math.abs(value))}`; }
         function dateFromString(value) { return new Date(value + "T00:00:00"); }
         function categoryFor(transaction) {
@@ -1057,7 +1074,7 @@
           }
           const start = $("#reportStart").value;
           const end = $("#reportEnd").value;
-          if (!start || !end) return { error: "কাস্টম রিপোর্টের শুরুর ও শেষের তারিখ দিন।" };
+          if (!isValidISODate(start) || !isValidISODate(end)) return { error: "কাস্টম রিপোর্টের সঠিক শুরুর ও শেষের তারিখ দিন।" };
           if (start > end) return { error: "শুরুর তারিখ শেষের তারিখের পরে হতে পারে না।" };
           return {
             start, end,
@@ -1078,8 +1095,8 @@
         function renderReports() {
           const { range, transactions: reportItems } = getReportTransactions();
           $("#reportMonth").textContent = range.error ? "তারিখের সীমা ঠিক করুন" : range.label;
-          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           $("#monthSpend").textContent = displayMoney(expense);
           $("#monthIncome").textContent = displayMoney(income);
           $("#monthExpense").textContent = displayMoney(expense);
@@ -1094,7 +1111,7 @@
           const totals = categories[type].map(([key, label, icon]) => ({
             key, label, icon,
             total: reportItems.filter((item) => item.type === type && item.category === key)
-              .reduce((sum, item) => sum + item.amount, 0)
+              .reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100
           })).filter((item) => item.total > 0).sort((left, right) => right.total - left.total);
           const max = Math.max(0, ...totals.map((item) => item.total));
           $("#categoryChart").innerHTML = totals.length ? totals.map((item) => {
@@ -1108,7 +1125,7 @@
           const spent = transactions.filter((item) => {
             const date = dateFromString(item.date);
             return item.type === "expense" && date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-          }).reduce((sum, item) => sum + item.amount, 0);
+          }).reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           const budget = settings.monthlyBudget || 0;
           const exceeded = budget > 0 && spent > budget;
           const ratio = budget > 0 ? Math.min(100, spent / budget * 100) : 0;
@@ -1124,8 +1141,8 @@
         }
 
         function renderSummary() {
-          const income = transactions.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-          const expense = transactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          const income = transactions.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+          const expense = transactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           els.balance.textContent = displayMoney(income - expense);
           els.income.textContent = displayMoney(income);
           els.expense.textContent = displayMoney(expense);
@@ -1143,8 +1160,8 @@
             });
             return {
               label: new Intl.DateTimeFormat("bn-BD", { month: "short" }).format(date),
-              income: items.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0),
-              expense: items.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0),
+              income: items.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100,
+              expense: items.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100,
               current: index === 5
             };
           });
@@ -1315,8 +1332,8 @@
           try {
             const { range, transactions: reportItems } = getReportTransactions();
             if (range.error) throw new Error(range.error);
-            const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-            const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+            const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+            const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
             const rows = [
               ["হিসাব — আয়-ব্যয়ের রিপোর্ট"], ["সময়সীমা", range.label],
               ["মোট আয়", income], ["মোট খরচ", expense], [],
@@ -1359,8 +1376,8 @@
             showToast(range.error);
             return;
           }
-          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           const rows = reportItems.map((item) => `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(categoryFor(item)[1])}</td><td>${item.type === "income" ? "আয়" : "খরচ"}</td><td>${dateFormat.format(dateFromString(item.date))}</td><td>${money(item.amount)}</td></tr>`).join("");
           $("#printReportContent").innerHTML = `<h1>হিসাব — আয়-ব্যয়ের রিপোর্ট</h1><p>${escapeHtml(range.label)} · মোট আয় ${money(income)} · মোট খরচ ${money(expense)}</p><table><thead><tr><th>লেনদেন</th><th>ক্যাটাগরি</th><th>ধরন</th><th>তারিখ</th><th>পরিমাণ</th></tr></thead><tbody>${rows || '<tr><td colspan="5">এই সময়ে কোনো লেনদেন নেই।</td></tr>'}</tbody><tfoot><tr><td colspan="4">নিট</td><td>${money(income - expense)}</td></tr></tfoot></table>`;
           const cleanup = () => document.body.classList.remove("printing-report");
@@ -1473,7 +1490,7 @@
           const newPin = $("#newPinInput").value;
           const confirmPin = $("#confirmPinInput").value;
           const removePin = $("#removePinInput").checked;
-          if (!Number.isFinite(budget) || budget < 0) {
+          if (!Number.isFinite(budget) || budget < 0 || !Number.isSafeInteger(Math.round(budget * 100))) {
             showToast("সঠিক মাসিক বাজেট লিখুন।");
             return;
           }
@@ -1616,7 +1633,7 @@
           const rawAmount = Number(formData.get("amount"));
           const amount = Math.round((rawAmount + Number.EPSILON) * 100) / 100;
           const title = String(formData.get("title")).trim();
-          if (!Number.isFinite(rawAmount) || !Number.isFinite(amount) || amount <= 0 || !title) {
+          if (!Number.isFinite(rawAmount) || !Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(Math.round(amount * 100)) || !title || !isValidISODate(String(formData.get("date")))) {
             showToast("সঠিক নাম ও পরিমাণ লিখুন।");
             return;
           }
