@@ -15,10 +15,10 @@ async function addTransaction(page, { title, amount, type = "expense", date = "2
   await page.locator("#amount").fill(String(amount));
   await page.locator("#date").fill(date);
   await page.locator("#saveButton").click();
-  await expect.poll(async () => page.evaluate((key) => {
+  await expect.poll(async () => page.evaluate(({ key, expectedTitle }) => {
     const rows = JSON.parse(localStorage.getItem(key) || "[]");
-    return rows.some((item) => item.title === title);
-  }, STORAGE_KEY)).toBe(true);
+    return rows.some((item) => item.title === expectedTitle);
+  }, { key: STORAGE_KEY, expectedTitle: title })).toBe(true);
 }
 
 test.beforeEach(async ({ page }) => {
