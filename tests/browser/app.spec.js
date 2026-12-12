@@ -18,7 +18,7 @@ async function addTransaction(page, { title, amount, type = "expense", date = "2
   await expect.poll(async () => page.evaluate(({ key, expectedTitle }) => {
     const rows = JSON.parse(localStorage.getItem(key) || "[]");
     return rows.some((item) => item.title === expectedTitle);
-  }, { key: STORAGE_KEY, expectedTitle: title })).toBe(true, { timeout: 15_000 });
+  }, { key: STORAGE_KEY, expectedTitle: title }), { timeout: 15_000 }).toBe(true);
 }
 
 test.beforeEach(async ({ page }) => {
