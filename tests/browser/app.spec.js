@@ -163,6 +163,36 @@ test("stale settings and backup restores cannot overwrite another tab", async ({
   expect(rows.some((item) => item.title === "newer tab record")).toBe(true);
 });
 
+test("refuses to write when cross-tab locking is unavailable", async ({ browser }) => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+  });
+  const page = await context.newPage();
+  await resetApp(page);
+  await page.locator("#addButton").click();
+  await page.locator("#title").fill("must not be written");
+  await page.locator("#amount").fill("5.00");
+  await page.locator("#date").fill("2026-12-12");
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#toast")).toContainText("আধুনিক ব্রাউজার");
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+  await context.close();
+});
+
+test("does not resurrect a record deleted in another tab", async ({ context, page }) => {
+  const second = await context.newPage();
+  await second.goto("/");
+  await addTransaction(page, { title: "delete conflict", amount: "25.00" });
+  await page.locator(".transaction-row").filter({ hasText: "delete conflict" }).locator('[data-action="edit"]').click();
+  await page.locator("#amount").fill("30.00");
+  second.once("dialog", (dialog) => dialog.accept());
+  await second.locator(".transaction-row").filter({ hasText: "delete conflict" }).locator('[data-action="delete"]').click();
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#toast")).toContainText("অন্য ট্যাব থেকে পরিবর্তিত বা মুছে ফেলা হয়েছে");
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]").some((item) => item.title === "delete conflict"), STORAGE_KEY)).toBe(false);
+});
+
 test("invalid backup is rejected without changing current data", async ({ page }) => {
   await addTransaction(page, { title: "keep this record", amount: "9.99" });
   const before = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
