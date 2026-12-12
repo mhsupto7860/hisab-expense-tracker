@@ -301,14 +301,20 @@ test("stale settings and backup restores cannot overwrite another tab", async ({
   await second.locator("#saveButton").click();
   await expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/);
   await page.locator("#backupButton").click();
-  page.once("dialog", async (dialog) => {
-    await second.locator("#addButton").click();
-    await second.locator("#title").fill("newer tab record");
-    await second.locator("#amount").fill("1.00");
-    await second.locator("#date").fill("2026-12-12");
-    await second.locator("#saveButton").click();
-    await expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/);
-    await dialog.accept();
+  await page.evaluate(() => {
+    window.confirm = () => {
+      const latest = JSON.parse(localStorage.getItem("hisab-transactions-v1") || "[]");
+      latest.push({
+        id: "newer-tab-record",
+        title: "newer tab record",
+        amount: 1,
+        date: "2026-12-12",
+        category: "food",
+        type: "expense"
+      });
+      localStorage.setItem("hisab-transactions-v1", JSON.stringify(latest));
+      return true;
+    };
   });
   await page.locator("#backupFile").setInputFiles({
     name: "stale-restore.json",
