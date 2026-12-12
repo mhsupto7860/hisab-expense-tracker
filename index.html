@@ -1677,7 +1677,8 @@
         document.querySelectorAll(".type-option").forEach((button) => button.addEventListener("click", () => setType(button.dataset.type)));
         els.form.addEventListener("submit", async (event) => {
           event.preventDefault();
-          if (!els.form.reportValidity()) return;
+          const saveButton = $("#saveButton");
+          if (saveButton.disabled || !els.form.reportValidity()) return;
           const formData = new FormData(els.form);
           const rawAmount = Number(formData.get("amount"));
           const amount = Math.round((rawAmount + Number.EPSILON) * 100) / 100;
@@ -1696,6 +1697,7 @@
           };
           const wasEditing = Boolean(editingId);
           const original = editingOriginal ? { ...editingOriginal } : null;
+          saveButton.disabled = true;
           try {
             const result = await persistTransactions((latestTransactions) => {
               if (wasEditing) {
@@ -1719,6 +1721,8 @@
             transactions = loadTransactions();
             render();
             showToast(error instanceof Error ? error.message : "তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
+          } finally {
+            saveButton.disabled = false;
           }
         });
         els.list.addEventListener("click", async (event) => {
