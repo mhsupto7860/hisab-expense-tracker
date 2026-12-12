@@ -681,26 +681,34 @@
           return { ...DEFAULT_SETTINGS, ...value };
         }
 
+        function readAutomaticBackupSettings() {
+          try {
+            const backup = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
+            if (backup && backup.app === BACKUP_APP_ID && backup.version === BACKUP_VERSION &&
+                isValidSettings(backup.settings)) return normalizeSettings(backup.settings);
+          } catch (error) {
+            console.error("Could not recover settings from automatic backup:", error);
+          }
+          return null;
+        }
+
         function loadSettings() {
           try {
-            const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
-            if (value === null) return { ...DEFAULT_SETTINGS };
-            if (!isValidSettings(value)) throw new Error("Saved settings are invalid");
-            return normalizeSettings(value);
+            const raw = localStorage.getItem(SETTINGS_KEY);
+            if (raw !== null) {
+              const value = JSON.parse(raw);
+              if (!isValidSettings(value)) throw new Error("Saved settings are invalid");
+              return normalizeSettings(value);
+            }
           } catch (error) {
             console.error("Could not load saved settings:", error);
-            try {
-              const backup = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
-              if (backup && backup.app === BACKUP_APP_ID && backup.version === BACKUP_VERSION &&
-                  isValidSettings(backup.settings)) {
-                console.warn("Recovered settings from the latest automatic backup.");
-                return normalizeSettings(backup.settings);
-              }
-            } catch (backupError) {
-              console.error("Could not recover settings from automatic backup:", backupError);
-            }
-            return { ...DEFAULT_SETTINGS };
           }
+          const recovered = readAutomaticBackupSettings();
+          if (recovered) {
+            console.warn("Recovered settings from the latest automatic backup.");
+            return recovered;
+          }
+          return { ...DEFAULT_SETTINGS };
         }
 
         function readLatestBackupInfo() {
@@ -1043,10 +1051,18 @@
 
         function readPrimarySettings() {
           const raw = localStorage.getItem(SETTINGS_KEY);
+          if (raw !== null) {
+            try {
+              const parsed = JSON.parse(raw);
+              if (isValidSettings(parsed)) return normalizeSettings(parsed);
+            } catch (error) {
+              console.error("Could not read primary settings during save:", error);
+            }
+          }
+          const recovered = readAutomaticBackupSettings();
+          if (recovered) return recovered;
           if (raw === null) return { ...DEFAULT_SETTINGS };
-          const parsed = JSON.parse(raw);
-          if (!isValidSettings(parsed)) throw new Error("বর্তমান সেটিংস যাচাই করা যায়নি; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
-          return normalizeSettings(parsed);
+          throw new Error("বর্তমান সেটিংস যাচাই করা যায়নি; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
         }
 
         async function persistTransactions(mutator) {
