@@ -1033,12 +1033,12 @@
         }
 
         function readPrimaryTransactions() {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw === null) return [];
-          const parsed = JSON.parse(raw);
-          const list = extractStoredTransactions(parsed);
-          if (!list) throw new Error("বর্তমান লেনদেনের তথ্য পড়া যাচ্ছে না; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
-          return validateTransactionList(list);
+          const { sources, issues } = readTransactionSources();
+          if (issues.some((issue) => issue.key === STORAGE_KEY) || (!sources.length && issues.length)) {
+            throw new Error("বর্তমান লেনদেনের তথ্য যাচাই করা যাচ্ছে না; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
+          }
+          const applicable = applicableTransactionSources(sources);
+          return mergeTransactionSources(applicable.filter((source) => source.transactions.length)).transactions;
         }
 
         function readPrimarySettings() {
