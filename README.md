@@ -4,7 +4,7 @@ A Bengali-first, offline-first personal income and expense tracker. The app is a
 
 ## Run locally
 
-Open `index.html` in a modern browser. For best compatibility with browser cryptography and file APIs, serve the folder from localhost or GitHub Pages rather than opening the file directly.
+Serve the folder from localhost or GitHub Pages (HTTPS) in a current browser. Cross-tab-safe writes use the Web Locks API; browsers without it will refuse data mutations rather than silently risk overwriting another tab. Opening the file directly with `file://` is not recommended.
 
 ## Current features
 
@@ -27,7 +27,7 @@ Open `index.html` in a modern browser. For best compatibility with browser crypt
 
 ## Quality checks
 
-Pull requests and pushes run the static smoke check in `.github/workflows/quality.yml`. It verifies that the inline JavaScript parses and that key app safeguards remain present. This is not a substitute for browser-based end-to-end testing.
+Pull requests and pushes run both the static smoke check and Chromium end-to-end tests in `.github/workflows/quality.yml`. Browser tests cover decimal totals, JSON export/import round trips, Excel ZIP output, print report content, invalid backup rejection, concurrent multi-tab additions and stale-edit conflict handling. Run locally with `npm install`, `npx playwright install chromium`, then `npm run test:browser`. CI also uploads a Playwright report on completion.
 
 ## Deployment
 
