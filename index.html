@@ -1564,7 +1564,9 @@
           if (transaction) $("#category").value = transaction.category;
           els.backdrop.classList.add("open");
           document.body.style.overflow = "hidden";
-          setTimeout(() => $("#title").focus(), 30);
+          setTimeout(() => {
+            if (!els.backdrop.contains(document.activeElement)) $("#title").focus();
+          }, 30);
         }
 
         function closeModal() {
