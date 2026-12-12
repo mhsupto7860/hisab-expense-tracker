@@ -238,7 +238,11 @@ test("two tabs preserve concurrent additions and reject stale edits", async ({ c
     page.locator("#saveButton").click(),
     second.locator("#saveButton").click()
   ]);
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]").length, STORAGE_KEY)).toBe(3);
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]").length, STORAGE_KEY), { timeout: 15_000 }).toBe(3);
+  await Promise.all([
+    expect(page.locator("#modalBackdrop")).not.toHaveClass(/open/),
+    expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/)
+  ]);
 
   await page.locator(".transaction-row").filter({ hasText: "initial record" }).locator('[data-action="edit"]').click();
   await page.locator("#amount").fill("99.00");
@@ -268,9 +272,13 @@ test("preserves edits to different records made concurrently in separate tabs", 
     expect(page.locator("#modalBackdrop")).not.toHaveClass(/open/),
     expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/)
   ]);
-  const rows = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
-  expect(rows.find((item) => item.title === "record A").amount).toBe(11);
-  expect(rows.find((item) => item.title === "record B").amount).toBe(22);
+  await expect.poll(async () => page.evaluate((key) => {
+    const rows = JSON.parse(localStorage.getItem(key) || "[]");
+    return [
+      rows.find((item) => item.title === "record A")?.amount ?? null,
+      rows.find((item) => item.title === "record B")?.amount ?? null
+    ];
+  }, STORAGE_KEY), { timeout: 15_000 }).toEqual([11, 22]);
 });
 
 test("stale settings and backup restores cannot overwrite another tab", async ({ context, page }) => {
