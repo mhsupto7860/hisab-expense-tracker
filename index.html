@@ -932,42 +932,57 @@
           }
         }
 
-        function restoreBackup(backup) {
-          let previousSettings;
-          let settingsChanged = false;
+        async function restoreBackup(backup, expectedState) {
           try {
-            previousSettings = localStorage.getItem(SETTINGS_KEY);
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(backup.settings));
-            settingsChanged = true;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.transactions));
+            await withDataLock(async () => {
+              if (localStorage.getItem(STORAGE_KEY) !== expectedState.transactions ||
+                  localStorage.getItem(SETTINGS_KEY) !== expectedState.settings) {
+                transactions = loadTransactions();
+                settings = loadSettings();
+                render();
+                throw new Error("পুনরুদ্ধারের আগে অন্য ট্যাব থেকে তথ্য পরিবর্তিত হয়েছে। সর্বশেষ তথ্য দেখানো হয়েছে; আবার ব্যাকআপ বেছে নিন।");
+              }
+              const previousTransactions = expectedState.transactions;
+              const previousSettings = expectedState.settings;
+              try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(backup.settings));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.transactions));
+              } catch (error) {
+                try {
+                  if (previousTransactions === null) localStorage.removeItem(STORAGE_KEY);
+                  else localStorage.setItem(STORAGE_KEY, previousTransactions);
+                  if (previousSettings === null) localStorage.removeItem(SETTINGS_KEY);
+                  else localStorage.setItem(SETTINGS_KEY, previousSettings);
+                } catch (rollbackError) {
+                  console.error("Could not roll back failed backup restore:", rollbackError);
+                }
+                throw error;
+              }
+              transactions = backup.transactions;
+              settings = backup.settings;
+              const automaticBackupSaved = saveAutomaticBackup(transactions, settings);
+              render();
+              closeBackupModal();
+              refreshLockButton();
+              if (settings.pinHash) showPinLock();
+              else hidePinLock();
+              showToast(automaticBackupSaved
+                ? "ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে"
+                : "তথ্য ফিরিয়ে আনা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি করা যায়নি");
+            });
+            return true;
           } catch (error) {
             console.error("Could not restore backup:", error);
-            if (settingsChanged) {
-              try {
-                if (previousSettings === null) localStorage.removeItem(SETTINGS_KEY);
-                else localStorage.setItem(SETTINGS_KEY, previousSettings);
-              } catch (rollbackError) {
-                console.error("Could not roll back failed backup restore:", rollbackError);
-              }
-            }
-            setBackupStatus("তথ্য সংরক্ষণ করা যায়নি। বর্তমান লেনদেন অপরিবর্তিত আছে; স্টোরেজ খালি করে আবার চেষ্টা করুন।", true);
+            setBackupStatus(error instanceof Error ? error.message : "তথ্য পুনরুদ্ধার করা যায়নি।", true);
             return false;
           }
-          transactions = backup.transactions;
-          settings = backup.settings;
-          render();
-          const automaticBackupSaved = saveAutomaticBackup();
-          closeBackupModal();
-          refreshLockButton();
-          if (settings.pinHash) showPinLock();
-          else hidePinLock();
-          showToast(automaticBackupSaved
-            ? "ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে"
-            : "তথ্য ফিরিয়ে আনা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি করা যায়নি");
-          return true;
         }
 
-        function confirmBackupRestore(backup) {
+        async function confirmBackupRestore(backup) {
+          const expectedState = {
+            transactions: localStorage.getItem(STORAGE_KEY),
+            settings: localStorage.getItem(SETTINGS_KEY)
+          };
           const warning = transactions.length > 0
             ? `আপনার বর্তমান ${bnDigits.format(transactions.length)}টি লেনদেন এবং সেটিংস প্রতিস্থাপিত হবে।`
             : "বর্তমান সেটিংস ব্যাকআপের সেটিংস দিয়ে প্রতিস্থাপিত হবে।";
@@ -978,13 +993,13 @@
             setBackupStatus("পুনরুদ্ধার বাতিল হয়েছে। বর্তমান তথ্য অপরিবর্তিত আছে।");
             return false;
           }
-          return restoreBackup(backup);
+          return restoreBackup(backup, expectedState);
         }
 
-        function restoreAutomaticBackup() {
+        async function restoreAutomaticBackup() {
           try {
             const parsed = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
-            confirmBackupRestore(validateBackup(parsed));
+            await confirmBackupRestore(validateBackup(parsed));
           } catch (error) {
             setBackupStatus(error instanceof Error ? error.message : "স্বয়ংক্রিয় ব্যাকআপ যাচাই করা যায়নি।", true);
           }
@@ -1000,7 +1015,7 @@
             } catch {
               throw new Error("ফাইলটি পড়া যায়নি। সঠিক JSON ব্যাকআপ বেছে নিন।");
             }
-            confirmBackupRestore(validateBackup(parsed));
+            await confirmBackupRestore(validateBackup(parsed));
           } catch (error) {
             setBackupStatus(error instanceof Error ? error.message : "ব্যাকআপ যাচাই করা যায়নি।", true);
           } finally {
