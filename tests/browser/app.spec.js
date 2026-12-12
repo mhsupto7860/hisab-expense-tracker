@@ -117,6 +117,51 @@ test("two tabs preserve concurrent additions and reject stale edits", async ({ c
   expect(finalRows.find((item) => item.title === "initial record").amount).toBe(88);
 });
 
+test("stale settings and backup restores cannot overwrite another tab", async ({ context, page }) => {
+  const second = await context.newPage();
+  await second.goto("/");
+  await page.locator("#settingsButton").click();
+  await second.locator("#settingsButton").click();
+  await page.locator("#monthlyBudgetInput").fill("300");
+  await second.locator("#monthlyBudgetInput").fill("200");
+  await second.locator('#settingsForm button[type="submit"]').click();
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("hisab-settings-v1") || "null")?.monthlyBudget)).toBe(200);
+  await page.locator('#settingsForm button[type="submit"]').click();
+  await expect(page.locator("#toast")).toContainText("অন্য ট্যাব থেকে সেটিংস");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("hisab-settings-v1")).monthlyBudget)).toBe(200);
+
+  await addTransaction(page, { title: "restore conflict record", amount: "12.00" });
+  await page.locator("#backupButton").click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#exportBackup").click();
+  const download = await downloadPromise;
+  const fs = await import("node:fs/promises");
+  const backupText = await fs.readFile(await download.path(), "utf8");
+  await page.locator("#closeBackup").click();
+
+  await second.locator(".transaction-row").filter({ hasText: "restore conflict record" }).locator('[data-action="edit"]').click();
+  await second.locator("#amount").fill("13.00");
+  await second.locator("#saveButton").click();
+  await page.locator("#backupButton").click();
+  page.once("dialog", async (dialog) => {
+    await second.locator("#addButton").click();
+    await second.locator("#title").fill("newer tab record");
+    await second.locator("#amount").fill("1.00");
+    await second.locator("#date").fill("2026-12-12");
+    await second.locator("#saveButton").click();
+    await dialog.accept();
+  });
+  await page.locator("#backupFile").setInputFiles({
+    name: "stale-restore.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(backupText)
+  });
+  await expect(page.locator("#backupStatus")).toContainText("অন্য ট্যাব থেকে তথ্য পরিবর্তিত হয়েছে");
+  const rows = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
+  expect(rows.find((item) => item.title === "restore conflict record").amount).toBe(13);
+  expect(rows.some((item) => item.title === "newer tab record")).toBe(true);
+});
+
 test("invalid backup is rejected without changing current data", async ({ page }) => {
   await addTransaction(page, { title: "keep this record", amount: "9.99" });
   const before = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
