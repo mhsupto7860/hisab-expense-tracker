@@ -1,0 +1,13 @@
+{
+  "name": "hisab-expense-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Offline-first Bengali personal finance tracker",
+  "scripts": {
+    "test": "playwright test",
+    "test:browser": "playwright test --project=chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

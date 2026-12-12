@@ -25,9 +25,14 @@
 
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
-      body { margin: 0; color: var(--ink); background: var(--canvas); font-family: "Hind Siliguri", sans-serif; font-size: 15px; -webkit-font-smoothing: antialiased; }
+      body { margin: 0; color: var(--ink); background: var(--canvas); font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif; font-size: 15px; -webkit-font-smoothing: antialiased; }
       button, input, select { font: inherit; }
       button { cursor: pointer; }
+      button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 3px solid #20a67a66;
+        outline-offset: 2px;
+      }
+      button:disabled { cursor: not-allowed; opacity: .6; }
       .app { display: flex; min-height: 100vh; }
       .sidebar { width: 244px; flex: 0 0 244px; background: var(--paper); border-right: 1px solid var(--line); padding: 28px 18px; display: flex; flex-direction: column; }
       .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 38px; }
@@ -62,7 +67,7 @@
       .balance-card:after { content: ""; width: 195px; height: 195px; border: 1px solid #ffffff25; border-radius: 50%; position: absolute; right: -37px; top: -105px; box-shadow: 0 0 0 26px #ffffff0b, 0 0 0 52px #ffffff09; }
       .balance-label { display: flex; align-items: center; gap: 8px; color: #d3f0e5; font-size: 13px; }
       .balance-label svg { width: 17px; height: 17px; }
-      .balance-value { font: 700 31px "DM Sans", "Hind Siliguri", sans-serif; letter-spacing: -.5px; margin-top: 15px; position: relative; z-index: 1; }
+      .balance-value { font: 700 31px "DM Sans", "Hind Siliguri", sans-serif; letter-spacing: -.5px; margin-top: 15px; position: relative; z-index: 1; overflow-wrap: anywhere; }
       .balance-note { font-size: 12px; color: #c4e9dc; margin-top: 7px; }
       .stat-card { min-height: 164px; padding: 21px 20px; }
       .stat-head { display: flex; justify-content: space-between; align-items: center; color: #758297; font-size: 13px; }
@@ -234,6 +239,14 @@
         .table-head, .transaction-row { grid-template-columns: minmax(125px, 1.4fr) minmax(72px, .7fr) minmax(75px, .75fr) 58px; gap: 8px; }
         .table-head > :nth-child(3), .transaction-row > :nth-child(3) { display: none; }
       }
+      @media (max-width: 950px) {
+        .sidebar { width: 190px; flex-basis: 190px; }
+        .main { padding-left: 20px; padding-right: 20px; }
+        .overview { grid-template-columns: 1fr 1fr; gap: 12px; }
+        .balance-card { grid-column: 1 / -1; }
+        .balance-value { overflow-wrap: anywhere; }
+        .content-grid { grid-template-columns: 1fr; gap: 14px; }
+      }
       @media (max-width: 760px) {
         .app { display: block; }
         .sidebar { display: none; }
@@ -293,7 +306,7 @@
         .overview { gap: 8px; }
         .stat-card { padding: 12px; }
         .stat-value { font-size: 16px; }
-        .table-head, .transaction-row { grid-template-columns: minmax(110px, 1.4fr) 69px 54px 36px; gap: 5px; }
+        .table-head, .transaction-row { grid-template-columns: minmax(0, 1fr) 58px 50px 34px; gap: 5px; }
         .search { width: 112px; }
         .transactions .section-heading h2 { font-size: 15px; }
         .select-control { padding: 0 6px; }
@@ -501,6 +514,7 @@
 
     <script>
       (() => {
+        const DATA_LOCK_NAME = "hisab-expense-tracker-data-v1";
         const STORAGE_KEY = "hisab-transactions-v1";
         const SETTINGS_KEY = "hisab-settings-v1";
         const AUTO_BACKUP_KEY = "hisab-auto-backup-v1";
@@ -545,6 +559,8 @@
         let latestBackupInfo = readLatestBackupInfo();
         let selectedType = "expense";
         let editingId = null;
+        let editingOriginal = null;
+        let settingsSnapshotAtOpen = null;
         let toastTimeout;
 
         function extractStoredTransactions(value) {
@@ -565,7 +581,7 @@
                 ids.has(item.id) ||
                 (item.type !== "income" && item.type !== "expense") ||
                 typeof item.title !== "string" || !item.title.trim() || item.title.length > 60 ||
-                !Number.isFinite(item.amount) || item.amount <= 0 ||
+                !Number.isFinite(item.amount) || item.amount <= 0 || !Number.isSafeInteger(Math.round(item.amount * 100)) ||
                 typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
                 Number.isNaN(dateFromString(item.date).getTime()) || localDateString(dateFromString(item.date)) !== item.date ||
                 !categories[item.type].some(([category]) => category === item.category)) {
@@ -635,12 +651,9 @@
         function applicableTransactionSources(sources) {
           const primary = sources.find((source) => source.key === STORAGE_KEY);
           const otherSources = sources.filter((source) => source.key !== STORAGE_KEY);
-          if (!primary) return otherSources;
-          if (primary.transactions.length) return [primary];
-          const automatic = otherSources.find((source) => source.key === AUTO_BACKUP_KEY);
-          if (automatic?.transactions.length) return [primary, automatic];
-          if (!automatic) return [primary, ...otherSources.filter((source) => source.transactions.length)];
-          return [primary];
+          // A present primary key, including an intentionally empty array, is authoritative.
+          // Only recover from alternate sources when the primary key is absent.
+          return primary ? [primary] : otherSources;
         }
 
         function loadTransactions() {
@@ -660,7 +673,7 @@
         function isValidSettings(value) {
           if (!value || typeof value !== "object" || Array.isArray(value) ||
               value.language !== "bn" || value.currency !== "BDT" ||
-              (value.monthlyBudget !== undefined && (!Number.isFinite(value.monthlyBudget) || value.monthlyBudget < 0)) ||
+              (value.monthlyBudget !== undefined && (!Number.isFinite(value.monthlyBudget) || value.monthlyBudget < 0 || !Number.isSafeInteger(Math.round(value.monthlyBudget * 100)))) ||
               (value.hideAmounts !== undefined && typeof value.hideAmounts !== "boolean")) return false;
           const hash = value.pinHash;
           const salt = value.pinSalt;
@@ -673,16 +686,34 @@
           return { ...DEFAULT_SETTINGS, ...value };
         }
 
+        function readAutomaticBackupSettings() {
+          try {
+            const backup = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
+            if (backup && backup.app === BACKUP_APP_ID && backup.version === BACKUP_VERSION &&
+                isValidSettings(backup.settings)) return normalizeSettings(backup.settings);
+          } catch (error) {
+            console.error("Could not recover settings from automatic backup:", error);
+          }
+          return null;
+        }
+
         function loadSettings() {
           try {
-            const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
-            if (value === null) return { ...DEFAULT_SETTINGS };
-            if (!isValidSettings(value)) throw new Error("Saved settings are invalid");
-            return normalizeSettings(value);
+            const raw = localStorage.getItem(SETTINGS_KEY);
+            if (raw !== null) {
+              const value = JSON.parse(raw);
+              if (!isValidSettings(value)) throw new Error("Saved settings are invalid");
+              return normalizeSettings(value);
+            }
           } catch (error) {
             console.error("Could not load saved settings:", error);
-            return { ...DEFAULT_SETTINGS };
           }
+          const recovered = readAutomaticBackupSettings();
+          if (recovered) {
+            console.warn("Recovered settings from the latest automatic backup.");
+            return recovered;
+          }
+          return { ...DEFAULT_SETTINGS };
         }
 
         function readLatestBackupInfo() {
@@ -878,21 +909,28 @@
           $("#exportBackup").focus();
         }
 
-        function exportBackup() {
+        async function exportBackup() {
           try {
-            const snapshot = getBackupSnapshot();
-            let transactionList = snapshot.transactions;
-            let sourceSummary = snapshot.sourceSummary;
-            if (snapshot.ignoredRecords && window.confirm(
-              `প্রধান LocalStorage উৎসের বাইরে ${bnDigits.format(snapshot.ignoredRecords)}টি বিকল্প লেনদেন পাওয়া গেছে।\n\nসব বিকল্প উৎস মিলিয়ে ব্যাকআপ করবেন? কোনো তথ্য মুছে ফেলা হবে না।`
-            )) {
-              if (snapshot.recoveryConflicts) {
-                throw new Error("বিকল্প উৎসে একই আইডির ভিন্ন লেনদেন আছে। নিরাপদে একত্র করা যাচ্ছে না; প্রধান উৎসের ব্যাকআপ ডাউনলোড করুন।");
+            const exportData = await withConsistentSnapshot(async () => {
+              const snapshot = getBackupSnapshot();
+              let transactionList = snapshot.transactions;
+              let sourceSummary = snapshot.sourceSummary;
+              if (snapshot.ignoredRecords && window.confirm(
+                `প্রধান LocalStorage উৎসের বাইরে ${bnDigits.format(snapshot.ignoredRecords)}টি বিকল্প লেনদেন পাওয়া গেছে।\n\nসব বিকল্প উৎস মিলিয়ে ব্যাকআপ করবেন? কোনো তথ্য মুছে ফেলা হবে না।`
+              )) {
+                if (snapshot.recoveryConflicts) {
+                  throw new Error("বিকল্প উৎসে একই আইডির ভিন্ন লেনদেন আছে। নিরাপদে একত্র করা যাচ্ছে না; প্রধান উৎসের ব্যাকআপ ডাউনলোড করুন।");
+                }
+                transactionList = snapshot.recoveryTransactions;
+                sourceSummary = `${sourceSummary} + বিকল্প উৎস`;
               }
-              transactionList = snapshot.recoveryTransactions;
-              sourceSummary = `${sourceSummary} + বিকল্প উৎস`;
-            }
-            const backup = createBackupData(transactionList, readBackupSettings());
+              return {
+                backup: createBackupData(transactionList, readBackupSettings()),
+                transactionList,
+                sourceSummary
+              };
+            });
+            const { backup, transactionList, sourceSummary } = exportData;
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
@@ -910,46 +948,61 @@
             setBackupStatus(`${bnDigits.format(transactionList.length)}টি লেনদেন ব্যাকআপ হয়েছে। উৎস: ${sourceSummary}।`);
           } catch (error) {
             console.error("Could not export backup:", error);
-            setBackupStatus("ব্যাকআপ ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।", true);
+            setBackupStatus(error instanceof Error ? error.message : "ব্যাকআপ ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।", true);
           }
         }
 
-        function restoreBackup(backup) {
-          let previousSettings;
-          let settingsChanged = false;
+        async function restoreBackup(backup, expectedState) {
           try {
-            previousSettings = localStorage.getItem(SETTINGS_KEY);
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(backup.settings));
-            settingsChanged = true;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.transactions));
+            await withDataLock(async () => {
+              if (localStorage.getItem(STORAGE_KEY) !== expectedState.transactions ||
+                  localStorage.getItem(SETTINGS_KEY) !== expectedState.settings) {
+                transactions = loadTransactions();
+                settings = loadSettings();
+                render();
+                throw new Error("পুনরুদ্ধারের আগে অন্য ট্যাব থেকে তথ্য পরিবর্তিত হয়েছে। সর্বশেষ তথ্য দেখানো হয়েছে; আবার ব্যাকআপ বেছে নিন।");
+              }
+              const previousTransactions = expectedState.transactions;
+              const previousSettings = expectedState.settings;
+              try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(backup.settings));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.transactions));
+              } catch (error) {
+                try {
+                  if (previousTransactions === null) localStorage.removeItem(STORAGE_KEY);
+                  else localStorage.setItem(STORAGE_KEY, previousTransactions);
+                  if (previousSettings === null) localStorage.removeItem(SETTINGS_KEY);
+                  else localStorage.setItem(SETTINGS_KEY, previousSettings);
+                } catch (rollbackError) {
+                  console.error("Could not roll back failed backup restore:", rollbackError);
+                }
+                throw error;
+              }
+              transactions = backup.transactions;
+              settings = backup.settings;
+              const automaticBackupSaved = saveAutomaticBackup(transactions, settings);
+              render();
+              closeBackupModal();
+              refreshLockButton();
+              if (settings.pinHash) showPinLock();
+              else hidePinLock();
+              showToast(automaticBackupSaved
+                ? "ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে"
+                : "তথ্য ফিরিয়ে আনা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি করা যায়নি");
+            });
+            return true;
           } catch (error) {
             console.error("Could not restore backup:", error);
-            if (settingsChanged) {
-              try {
-                if (previousSettings === null) localStorage.removeItem(SETTINGS_KEY);
-                else localStorage.setItem(SETTINGS_KEY, previousSettings);
-              } catch (rollbackError) {
-                console.error("Could not roll back failed backup restore:", rollbackError);
-              }
-            }
-            setBackupStatus("তথ্য সংরক্ষণ করা যায়নি। বর্তমান লেনদেন অপরিবর্তিত আছে; স্টোরেজ খালি করে আবার চেষ্টা করুন।", true);
+            setBackupStatus(error instanceof Error ? error.message : "তথ্য পুনরুদ্ধার করা যায়নি।", true);
             return false;
           }
-          transactions = backup.transactions;
-          settings = backup.settings;
-          render();
-          const automaticBackupSaved = saveAutomaticBackup();
-          closeBackupModal();
-          refreshLockButton();
-          if (settings.pinHash) showPinLock();
-          else hidePinLock();
-          showToast(automaticBackupSaved
-            ? "ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে"
-            : "তথ্য ফিরিয়ে আনা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি করা যায়নি");
-          return true;
         }
 
-        function confirmBackupRestore(backup) {
+        async function confirmBackupRestore(backup) {
+          const expectedState = {
+            transactions: localStorage.getItem(STORAGE_KEY),
+            settings: localStorage.getItem(SETTINGS_KEY)
+          };
           const warning = transactions.length > 0
             ? `আপনার বর্তমান ${bnDigits.format(transactions.length)}টি লেনদেন এবং সেটিংস প্রতিস্থাপিত হবে।`
             : "বর্তমান সেটিংস ব্যাকআপের সেটিংস দিয়ে প্রতিস্থাপিত হবে।";
@@ -960,13 +1013,13 @@
             setBackupStatus("পুনরুদ্ধার বাতিল হয়েছে। বর্তমান তথ্য অপরিবর্তিত আছে।");
             return false;
           }
-          return restoreBackup(backup);
+          return restoreBackup(backup, expectedState);
         }
 
-        function restoreAutomaticBackup() {
+        async function restoreAutomaticBackup() {
           try {
             const parsed = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
-            confirmBackupRestore(validateBackup(parsed));
+            await confirmBackupRestore(validateBackup(parsed));
           } catch (error) {
             setBackupStatus(error instanceof Error ? error.message : "স্বয়ংক্রিয় ব্যাকআপ যাচাই করা যায়নি।", true);
           }
@@ -982,7 +1035,7 @@
             } catch {
               throw new Error("ফাইলটি পড়া যায়নি। সঠিক JSON ব্যাকআপ বেছে নিন।");
             }
-            confirmBackupRestore(validateBackup(parsed));
+            await confirmBackupRestore(validateBackup(parsed));
           } catch (error) {
             setBackupStatus(error instanceof Error ? error.message : "ব্যাকআপ যাচাই করা যায়নি।", true);
           } finally {
@@ -990,23 +1043,96 @@
           }
         }
 
-        function saveTransactions(nextTransactions) {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextTransactions));
-          } catch (error) {
-            console.error("Could not save transactions:", error);
-            showToast("তথ্য সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।");
-            updateBackupInfo();
-            return { saved: false, backupSaved: false, nearLimit: true };
+        async function withDataLock(task) {
+          if (!navigator.locks || typeof navigator.locks.request !== "function") {
+            throw new Error("একাধিক ট্যাবে নিরাপদে তথ্য সংরক্ষণের জন্য আধুনিক ব্রাউজার প্রয়োজন। ব্রাউজার আপডেট করে আবার চেষ্টা করুন।");
           }
-          transactions = nextTransactions;
-          const backupSaved = saveAutomaticBackup(nextTransactions);
-          return { saved: true, backupSaved, nearLimit: updateBackupInfo() };
+          return navigator.locks.request(DATA_LOCK_NAME, { mode: "exclusive" }, task);
+        }
+
+        async function withConsistentSnapshot(task) {
+          if (navigator.locks && typeof navigator.locks.request === "function") {
+            return navigator.locks.request(DATA_LOCK_NAME, { mode: "shared" }, task);
+          }
+          const before = {
+            transactions: localStorage.getItem(STORAGE_KEY),
+            settings: localStorage.getItem(SETTINGS_KEY)
+          };
+          const result = await task();
+          const after = {
+            transactions: localStorage.getItem(STORAGE_KEY),
+            settings: localStorage.getItem(SETTINGS_KEY)
+          };
+          if (before.transactions !== after.transactions || before.settings !== after.settings) {
+            throw new Error("ব্যাকআপ তৈরির সময় অন্য ট্যাব থেকে তথ্য পরিবর্তিত হয়েছে। আবার চেষ্টা করুন।");
+          }
+          return result;
+        }
+
+        function readPrimaryTransactions() {
+          const { sources, issues } = readTransactionSources();
+          if (issues.some((issue) => issue.key === STORAGE_KEY) || (!sources.length && issues.length)) {
+            throw new Error("বর্তমান লেনদেনের তথ্য যাচাই করা যাচ্ছে না; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
+          }
+          const applicable = applicableTransactionSources(sources);
+          const merged = mergeTransactionSources(applicable.filter((source) => source.transactions.length));
+          if (merged.conflicts) {
+            throw new Error("বিকল্প ব্যাকআপ উৎসে একই আইডির ভিন্ন লেনদেন আছে। আগে ব্যাকআপ পরীক্ষা করে দ্বন্দ্ব মেটান; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
+          }
+          return merged.transactions;
+        }
+
+        function readPrimarySettings() {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          if (raw !== null) {
+            try {
+              const parsed = JSON.parse(raw);
+              if (isValidSettings(parsed)) return normalizeSettings(parsed);
+            } catch (error) {
+              console.error("Could not read primary settings during save:", error);
+            }
+          }
+          const recovered = readAutomaticBackupSettings();
+          if (recovered) return recovered;
+          if (raw === null) return { ...DEFAULT_SETTINGS };
+          throw new Error("বর্তমান সেটিংস যাচাই করা যায়নি; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
+        }
+
+        async function persistTransactions(mutator) {
+          return withDataLock(async () => {
+            const latestTransactions = readPrimaryTransactions();
+            const nextTransactions = validateTransactionList(mutator(latestTransactions));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextTransactions));
+            transactions = nextTransactions;
+            const backupSaved = saveAutomaticBackup(nextTransactions);
+            return { saved: true, backupSaved, nearLimit: updateBackupInfo() };
+          });
+        }
+
+        async function persistSettings(nextSettings, expectedSettings) {
+          return withDataLock(async () => {
+            const latestSettings = readPrimarySettings();
+            if (JSON.stringify(latestSettings) !== JSON.stringify(expectedSettings)) {
+              settings = latestSettings;
+              render();
+              throw new Error("অন্য ট্যাব থেকে সেটিংস পরিবর্তন হয়েছে। সর্বশেষ তথ্য দেখানো হয়েছে; আবার চেষ্টা করুন।");
+            }
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+            settings = nextSettings;
+            const backupSaved = saveAutomaticBackup(transactions, settings);
+            return backupSaved;
+          });
         }
 
         function localDateString(date = new Date()) {
           const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
           return local.toISOString().slice(0, 10);
+        }
+
+        function isValidISODate(value) {
+          if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+          const date = dateFromString(value);
+          return Number.isFinite(date.getTime()) && localDateString(date) === value;
         }
 
         function money(value) { return `${value < 0 ? "−" : ""}৳${numberFormat.format(Math.abs(value))}`; }
@@ -1031,7 +1157,7 @@
           const period = $("#reportPeriod").value;
           if (period === "month") {
             const value = $("#reportMonthInput").value;
-            if (!/^\d{4}-\d{2}$/.test(value)) return { error: "রিপোর্টের মাস বেছে নিন।" };
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return { error: "সঠিক রিপোর্টের মাস বেছে নিন।" };
             const [year, month] = value.split("-").map(Number);
             const start = localDateString(new Date(year, month - 1, 1));
             const end = localDateString(new Date(year, month, 0));
@@ -1047,7 +1173,7 @@
           }
           const start = $("#reportStart").value;
           const end = $("#reportEnd").value;
-          if (!start || !end) return { error: "কাস্টম রিপোর্টের শুরুর ও শেষের তারিখ দিন।" };
+          if (!isValidISODate(start) || !isValidISODate(end)) return { error: "কাস্টম রিপোর্টের সঠিক শুরুর ও শেষের তারিখ দিন।" };
           if (start > end) return { error: "শুরুর তারিখ শেষের তারিখের পরে হতে পারে না।" };
           return {
             start, end,
@@ -1068,8 +1194,8 @@
         function renderReports() {
           const { range, transactions: reportItems } = getReportTransactions();
           $("#reportMonth").textContent = range.error ? "তারিখের সীমা ঠিক করুন" : range.label;
-          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           $("#monthSpend").textContent = displayMoney(expense);
           $("#monthIncome").textContent = displayMoney(income);
           $("#monthExpense").textContent = displayMoney(expense);
@@ -1084,7 +1210,7 @@
           const totals = categories[type].map(([key, label, icon]) => ({
             key, label, icon,
             total: reportItems.filter((item) => item.type === type && item.category === key)
-              .reduce((sum, item) => sum + item.amount, 0)
+              .reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100
           })).filter((item) => item.total > 0).sort((left, right) => right.total - left.total);
           const max = Math.max(0, ...totals.map((item) => item.total));
           $("#categoryChart").innerHTML = totals.length ? totals.map((item) => {
@@ -1098,7 +1224,7 @@
           const spent = transactions.filter((item) => {
             const date = dateFromString(item.date);
             return item.type === "expense" && date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-          }).reduce((sum, item) => sum + item.amount, 0);
+          }).reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           const budget = settings.monthlyBudget || 0;
           const exceeded = budget > 0 && spent > budget;
           const ratio = budget > 0 ? Math.min(100, spent / budget * 100) : 0;
@@ -1114,8 +1240,8 @@
         }
 
         function renderSummary() {
-          const income = transactions.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-          const expense = transactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          const income = transactions.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+          const expense = transactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           els.balance.textContent = displayMoney(income - expense);
           els.income.textContent = displayMoney(income);
           els.expense.textContent = displayMoney(expense);
@@ -1133,8 +1259,8 @@
             });
             return {
               label: new Intl.DateTimeFormat("bn-BD", { month: "short" }).format(date),
-              income: items.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0),
-              expense: items.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0),
+              income: items.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100,
+              expense: items.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100,
               current: index === 5
             };
           });
@@ -1305,8 +1431,8 @@
           try {
             const { range, transactions: reportItems } = getReportTransactions();
             if (range.error) throw new Error(range.error);
-            const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-            const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+            const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+            const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
             const rows = [
               ["হিসাব — আয়-ব্যয়ের রিপোর্ট"], ["সময়সীমা", range.label],
               ["মোট আয়", income], ["মোট খরচ", expense], [],
@@ -1349,8 +1475,8 @@
             showToast(range.error);
             return;
           }
-          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
+          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + Math.round(item.amount * 100), 0) / 100;
           const rows = reportItems.map((item) => `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(categoryFor(item)[1])}</td><td>${item.type === "income" ? "আয়" : "খরচ"}</td><td>${dateFormat.format(dateFromString(item.date))}</td><td>${money(item.amount)}</td></tr>`).join("");
           $("#printReportContent").innerHTML = `<h1>হিসাব — আয়-ব্যয়ের রিপোর্ট</h1><p>${escapeHtml(range.label)} · মোট আয় ${money(income)} · মোট খরচ ${money(expense)}</p><table><thead><tr><th>লেনদেন</th><th>ক্যাটাগরি</th><th>ধরন</th><th>তারিখ</th><th>পরিমাণ</th></tr></thead><tbody>${rows || '<tr><td colspan="5">এই সময়ে কোনো লেনদেন নেই।</td></tr>'}</tbody><tfoot><tr><td colspan="4">নিট</td><td>${money(income - expense)}</td></tr></tfoot></table>`;
           const cleanup = () => document.body.classList.remove("printing-report");
@@ -1396,6 +1522,7 @@
         }
 
         function openSettings() {
+          settingsSnapshotAtOpen = JSON.stringify(settings);
           $("#monthlyBudgetInput").value = settings.monthlyBudget || "";
           $("#hideAmountsInput").checked = Boolean(settings.hideAmounts);
           $("#newPinInput").value = "";
@@ -1427,6 +1554,7 @@
 
         function openModal(transaction = null) {
           editingId = transaction ? transaction.id : null;
+          editingOriginal = transaction ? { ...transaction } : null;
           setType(transaction ? transaction.type : "expense");
           $("#modalTitle").textContent = transaction ? "লেনদেন সম্পাদনা" : "নতুন লেনদেন";
           $("#saveButton").textContent = transaction ? "পরিবর্তন সংরক্ষণ" : "লেনদেন যোগ করুন";
@@ -1436,7 +1564,9 @@
           if (transaction) $("#category").value = transaction.category;
           els.backdrop.classList.add("open");
           document.body.style.overflow = "hidden";
-          setTimeout(() => $("#title").focus(), 30);
+          setTimeout(() => {
+            if (!els.backdrop.contains(document.activeElement)) $("#title").focus();
+          }, 30);
         }
 
         function closeModal() {
@@ -1444,6 +1574,7 @@
           document.body.style.overflow = "";
           els.form.reset();
           editingId = null;
+          editingOriginal = null;
           setType("expense");
         }
 
@@ -1463,7 +1594,7 @@
           const newPin = $("#newPinInput").value;
           const confirmPin = $("#confirmPinInput").value;
           const removePin = $("#removePinInput").checked;
-          if (!Number.isFinite(budget) || budget < 0) {
+          if (!Number.isFinite(budget) || budget < 0 || !Number.isSafeInteger(Math.round(budget * 100))) {
             showToast("সঠিক মাসিক বাজেট লিখুন।");
             return;
           }
@@ -1492,32 +1623,54 @@
             }
           }
           try {
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+            const expectedSettings = settingsSnapshotAtOpen ? JSON.parse(settingsSnapshotAtOpen) : settings;
+            const backupSaved = await persistSettings(nextSettings, expectedSettings);
+            refreshLockButton();
+            render();
+            closeSettings();
+            showToast(backupSaved ? "সেটিংস সংরক্ষণ হয়েছে" : "সেটিংস সংরক্ষণ হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি");
           } catch (error) {
             console.error("Could not save settings:", error);
-            showToast("সেটিংস সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।");
-            return;
+            showToast(error instanceof Error ? error.message : "সেটিংস সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
           }
-          settings = nextSettings;
-          refreshLockButton();
-          render();
-          const backupSaved = saveAutomaticBackup(transactions, settings);
-          closeSettings();
-          showToast(backupSaved ? "সেটিংস সংরক্ষণ হয়েছে" : "সেটিংস সংরক্ষণ হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি");
         });
+        let failedPinAttempts = 0;
+        let pinCooldownTimer = null;
         $("#unlockForm").addEventListener("submit", async (event) => {
           event.preventDefault();
-          const enteredPin = $("#unlockPin").value;
+          const pinInput = $("#unlockPin");
+          const submitButton = $("#unlockForm button[type='submit']");
+          if (pinInput.disabled) return;
+          const enteredPin = pinInput.value;
+          submitButton.disabled = true;
           try {
             if (await verifyPin(enteredPin)) {
+              failedPinAttempts = 0;
+              if (pinCooldownTimer) clearTimeout(pinCooldownTimer);
               hidePinLock();
+              submitButton.disabled = false;
               return;
             }
-            $("#lockError").textContent = "PIN সঠিক নয়। আবার চেষ্টা করুন।";
-            $("#unlockPin").value = "";
-            $("#unlockPin").focus();
+            failedPinAttempts += 1;
+            pinInput.value = "";
+            if (failedPinAttempts % 5 === 0) {
+              const seconds = Math.min(300, 30 * (2 ** Math.floor(failedPinAttempts / 5 - 1)));
+              pinInput.disabled = true;
+              $("#lockError").textContent = `বারবার ভুল PIN দেওয়া হয়েছে। ${seconds} সেকেন্ড অপেক্ষা করুন।`;
+              pinCooldownTimer = setTimeout(() => {
+                pinInput.disabled = false;
+                submitButton.disabled = false;
+                $("#lockError").textContent = "আবার PIN দিয়ে চেষ্টা করুন।";
+                pinInput.focus();
+              }, seconds * 1000);
+            } else {
+              $("#lockError").textContent = `PIN সঠিক নয়। আরও ${5 - (failedPinAttempts % 5)} বার ভুল হলে সাময়িকভাবে লক হবে।`;
+              submitButton.disabled = false;
+              pinInput.focus();
+            }
           } catch (error) {
             $("#lockError").textContent = error instanceof Error ? error.message : "PIN যাচাই করা যায়নি।";
+            submitButton.disabled = false;
           }
         });
         $("#reportPeriod").addEventListener("change", setReportControls);
@@ -1551,15 +1704,39 @@
           if (event.key === "Escape" && els.backdrop.classList.contains("open")) closeModal();
           if (event.key === "Escape" && els.backupBackdrop.classList.contains("open")) closeBackupModal();
           if (event.key === "Escape" && $("#settingsBackdrop").classList.contains("open")) closeSettings();
+          if (event.key === "Tab") {
+            const dialog = document.querySelector(".modal-backdrop.open [role='dialog']");
+            if (!dialog) return;
+            const focusable = [...dialog.querySelectorAll(
+              'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )].filter((element) => !element.hidden && element.getClientRects().length > 0);
+            if (!focusable.length) {
+              event.preventDefault();
+              dialog.setAttribute("tabindex", "-1");
+              dialog.focus();
+              return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+              event.preventDefault();
+              last.focus();
+            } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+              event.preventDefault();
+              first.focus();
+            }
+          }
         });
         document.querySelectorAll(".type-option").forEach((button) => button.addEventListener("click", () => setType(button.dataset.type)));
-        els.form.addEventListener("submit", (event) => {
+        els.form.addEventListener("submit", async (event) => {
           event.preventDefault();
-          if (!els.form.reportValidity()) return;
+          const saveButton = $("#saveButton");
+          if (saveButton.disabled || !els.form.reportValidity()) return;
           const formData = new FormData(els.form);
-          const amount = Number(formData.get("amount"));
+          const rawAmount = Number(formData.get("amount"));
+          const amount = Math.round((rawAmount + Number.EPSILON) * 100) / 100;
           const title = String(formData.get("title")).trim();
-          if (!Number.isFinite(amount) || amount <= 0 || !title) {
+          if (!Number.isFinite(rawAmount) || !Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(Math.round(amount * 100)) || !title || !isValidISODate(String(formData.get("date")))) {
             showToast("সঠিক নাম ও পরিমাণ লিখুন।");
             return;
           }
@@ -1572,38 +1749,61 @@
             type: selectedType
           };
           const wasEditing = Boolean(editingId);
-          const nextTransactions = wasEditing
-            ? transactions.map((item) => item.id === editingId ? transaction : item)
-            : [...transactions, transaction];
-          const result = saveTransactions(nextTransactions);
-          if (!result.saved) return;
-          transactions = nextTransactions;
-          render();
-          closeModal();
-          const successMessage = wasEditing ? "লেনদেনের তথ্য পরিবর্তন হয়েছে" : "নতুন লেনদেন যোগ হয়েছে";
-          showToast(!result.backupSaved
-            ? `${successMessage}, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি`
-            : result.nearLimit
-              ? `${successMessage}। স্টোরেজের সতর্কতা দেখুন`
-              : successMessage);
+          const original = editingOriginal ? { ...editingOriginal } : null;
+          saveButton.disabled = true;
+          try {
+            const result = await persistTransactions((latestTransactions) => {
+              if (wasEditing) {
+                const current = latestTransactions.find((item) => item.id === editingId);
+                if (!current || JSON.stringify(current) !== JSON.stringify(original)) {
+                  throw new Error("এই লেনদেনটি অন্য ট্যাব থেকে পরিবর্তিত বা মুছে ফেলা হয়েছে। সর্বশেষ তথ্য লোড হয়েছে; আবার সম্পাদনা করুন।");
+                }
+                return latestTransactions.map((item) => item.id === editingId ? transaction : item);
+              }
+              return [...latestTransactions, transaction];
+            });
+            render();
+            closeModal();
+            const successMessage = wasEditing ? "লেনদেনের তথ্য পরিবর্তন হয়েছে" : "নতুন লেনদেন যোগ হয়েছে";
+            showToast(!result.backupSaved
+              ? `${successMessage}, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি`
+              : result.nearLimit
+                ? `${successMessage}। স্টোরেজের সতর্কতা দেখুন`
+                : successMessage);
+          } catch (error) {
+            transactions = loadTransactions();
+            render();
+            showToast(error instanceof Error ? error.message : "তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
+          } finally {
+            saveButton.disabled = false;
+          }
         });
-        els.list.addEventListener("click", (event) => {
+        els.list.addEventListener("click", async (event) => {
           const button = event.target.closest("button[data-action]");
           if (!button) return;
           const transaction = transactions.find((item) => item.id === button.dataset.id);
           if (!transaction) return;
           if (button.dataset.action === "edit") openModal(transaction);
           if (button.dataset.action === "delete" && window.confirm(`“${transaction.title}” লেনদেনটি মুছে ফেলবেন?`)) {
-            const nextTransactions = transactions.filter((item) => item.id !== transaction.id);
-            const result = saveTransactions(nextTransactions);
-            if (!result.saved) return;
-            transactions = nextTransactions;
-            render();
-            showToast(!result.backupSaved
-              ? "লেনদেন মুছে ফেলা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি"
-              : result.nearLimit
-                ? "লেনদেন মুছে ফেলা হয়েছে। স্টোরেজের সতর্কতা দেখুন"
-                : "লেনদেন মুছে ফেলা হয়েছে");
+            try {
+              const result = await persistTransactions((latestTransactions) => {
+                const current = latestTransactions.find((item) => item.id === transaction.id);
+                if (!current || JSON.stringify(current) !== JSON.stringify(transaction)) {
+                  throw new Error("এই লেনদেনটি অন্য ট্যাব থেকে পরিবর্তিত হয়েছে। সর্বশেষ তথ্য লোড হয়েছে; আবার চেষ্টা করুন।");
+                }
+                return latestTransactions.filter((item) => item.id !== transaction.id);
+              });
+              render();
+              showToast(!result.backupSaved
+                ? "লেনদেন মুছে ফেলা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি"
+                : result.nearLimit
+                  ? "লেনদেন মুছে ফেলা হয়েছে। স্টোরেজের সতর্কতা দেখুন"
+                  : "লেনদেন মুছে ফেলা হয়েছে");
+            } catch (error) {
+              transactions = loadTransactions();
+              render();
+              showToast(error instanceof Error ? error.message : "লেনদেন মুছে ফেলা যায়নি। আবার চেষ্টা করুন।");
+            }
           }
         });
         els.search.addEventListener("input", renderTransactions);
