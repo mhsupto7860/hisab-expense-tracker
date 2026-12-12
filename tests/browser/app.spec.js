@@ -19,6 +19,7 @@ async function addTransaction(page, { title, amount, type = "expense", date = "2
     const rows = JSON.parse(localStorage.getItem(key) || "[]");
     return rows.some((item) => item.title === expectedTitle);
   }, { key: STORAGE_KEY, expectedTitle: title }), { timeout: 15_000 }).toBe(true);
+  await expect(page.locator("#modalBackdrop")).not.toHaveClass(/open/);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -233,6 +234,10 @@ test("preserves edits to different records made concurrently in separate tabs", 
     page.locator("#saveButton").click(),
     second.locator("#saveButton").click()
   ]);
+  await Promise.all([
+    expect(page.locator("#modalBackdrop")).not.toHaveClass(/open/),
+    expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/)
+  ]);
   const rows = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
   expect(rows.find((item) => item.title === "record A").amount).toBe(11);
   expect(rows.find((item) => item.title === "record B").amount).toBe(22);
@@ -264,6 +269,7 @@ test("stale settings and backup restores cannot overwrite another tab", async ({
   await second.locator(".transaction-row").filter({ hasText: "restore conflict record" }).locator('[data-action="edit"]').click();
   await second.locator("#amount").fill("13.00");
   await second.locator("#saveButton").click();
+  await expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/);
   await page.locator("#backupButton").click();
   page.once("dialog", async (dialog) => {
     await second.locator("#addButton").click();
@@ -271,6 +277,7 @@ test("stale settings and backup restores cannot overwrite another tab", async ({
     await second.locator("#amount").fill("1.00");
     await second.locator("#date").fill("2026-12-12");
     await second.locator("#saveButton").click();
+    await expect(second.locator("#modalBackdrop")).not.toHaveClass(/open/);
     await dialog.accept();
   });
   await page.locator("#backupFile").setInputFiles({
