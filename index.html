@@ -1721,23 +1721,32 @@
             showToast(error instanceof Error ? error.message : "তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
           }
         });
-        els.list.addEventListener("click", (event) => {
+        els.list.addEventListener("click", async (event) => {
           const button = event.target.closest("button[data-action]");
           if (!button) return;
           const transaction = transactions.find((item) => item.id === button.dataset.id);
           if (!transaction) return;
           if (button.dataset.action === "edit") openModal(transaction);
           if (button.dataset.action === "delete" && window.confirm(`“${transaction.title}” লেনদেনটি মুছে ফেলবেন?`)) {
-            const nextTransactions = transactions.filter((item) => item.id !== transaction.id);
-            const result = saveTransactions(nextTransactions);
-            if (!result.saved) return;
-            transactions = nextTransactions;
-            render();
-            showToast(!result.backupSaved
-              ? "লেনদেন মুছে ফেলা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি"
-              : result.nearLimit
-                ? "লেনদেন মুছে ফেলা হয়েছে। স্টোরেজের সতর্কতা দেখুন"
-                : "লেনদেন মুছে ফেলা হয়েছে");
+            try {
+              const result = await persistTransactions((latestTransactions) => {
+                const current = latestTransactions.find((item) => item.id === transaction.id);
+                if (!current || JSON.stringify(current) !== JSON.stringify(transaction)) {
+                  throw new Error("এই লেনদেনটি অন্য ট্যাব থেকে পরিবর্তিত হয়েছে। সর্বশেষ তথ্য লোড হয়েছে; আবার চেষ্টা করুন।");
+                }
+                return latestTransactions.filter((item) => item.id !== transaction.id);
+              });
+              render();
+              showToast(!result.backupSaved
+                ? "লেনদেন মুছে ফেলা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি"
+                : result.nearLimit
+                  ? "লেনদেন মুছে ফেলা হয়েছে। স্টোরেজের সতর্কতা দেখুন"
+                  : "লেনদেন মুছে ফেলা হয়েছে");
+            } catch (error) {
+              transactions = loadTransactions();
+              render();
+              showToast(error instanceof Error ? error.message : "লেনদেন মুছে ফেলা যায়নি। আবার চেষ্টা করুন।");
+            }
           }
         });
         els.search.addEventListener("input", renderTransactions);
