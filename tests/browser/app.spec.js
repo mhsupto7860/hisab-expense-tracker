@@ -102,7 +102,7 @@ test("adds income and expenses with exact paisa totals", async ({ page }) => {
 test("restores the latest automatic backup after primary records are cleared", async ({ page }) => {
   await addTransaction(page, { title: "automatic recovery record", amount: "42.42" });
   const expected = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
-  await page.evaluate((key) => localStorage.setItem(key, "[]"), STORAGE_KEY);
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify([{ id: "temporary-current", title: "temporary current record", amount: 1, date: "2026-12-12", category: "food", type: "expense" }])), STORAGE_KEY);
   await page.reload();
   await expect(page.locator("#transactionList")).not.toContainText("automatic recovery record");
   page.once("dialog", (dialog) => dialog.accept());
