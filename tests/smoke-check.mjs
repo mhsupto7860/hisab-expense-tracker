@@ -18,6 +18,8 @@ for (const marker of [
   "Recovered settings from the latest automatic backup",
   "Math.round(item.amount * 100)",
   "Number.isSafeInteger(Math.round(amount * 100))",
+  "Number.isSafeInteger(Math.round(item.amount * 100))",
+  "Number.isSafeInteger(Math.round(value.monthlyBudget * 100))",
   "Number.isSafeInteger(Math.round(budget * 100))",
   "function isValidISODate(value)",
   "(0[1-9]|1[0-2])",
