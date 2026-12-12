@@ -56,6 +56,30 @@ test("recovers missing or corrupt settings from a valid automatic backup", async
   }), { timeout: 15_000 }).toBe(600);
 });
 
+test("does not resurrect deleted rows from a stale automatic backup", async ({ page }) => {
+  const oldRecord = {
+    id: "deleted-record-id",
+    title: "must stay deleted",
+    amount: 50,
+    date: "2026-12-12",
+    category: "food",
+    type: "expense"
+  };
+  await page.evaluate((record) => {
+    localStorage.setItem("hisab-auto-backup-v1", JSON.stringify({
+      app: "hisab-expense-tracker",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: { language: "bn", currency: "BDT", monthlyBudget: 0, hideAmounts: false, pinHash: null, pinSalt: null },
+      transactions: [record]
+    }));
+    localStorage.setItem("hisab-transactions-v1", "[]");
+  }, oldRecord);
+  await page.reload();
+  await expect(page.locator("#transactionList")).not.toContainText("must stay deleted");
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "null"), STORAGE_KEY)).toEqual([]);
+});
+
 test("preserves recoverable automatic-backup records when the primary key is absent", async ({ page }) => {
   const legacy = [{
     id: "legacy-auto-backup-record",
