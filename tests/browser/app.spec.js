@@ -227,6 +227,38 @@ test("stale settings and backup restores cannot overwrite another tab", async ({
   expect(rows.some((item) => item.title === "newer tab record")).toBe(true);
 });
 
+test("keeps the dashboard and transaction form inside narrow viewports", async ({ page }) => {
+  await addTransaction(page, { title: "বাংলা বিবরণ ".repeat(5).trim().slice(0, 60), amount: "999999.99" });
+  for (const width of [320, 360, 375, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const metrics = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth
+    }));
+    expect(metrics.document, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(metrics.viewport + 1);
+    await page.locator("#addButton").click();
+    const modalWidth = await page.locator("#modalBackdrop .modal").evaluate((node) => node.getBoundingClientRect().width);
+    expect(modalWidth, `modal exceeds ${width}px viewport`).toBeLessThanOrEqual(width);
+    await page.locator("#cancelModal").click();
+  }
+});
+
+test("keeps keyboard focus inside transaction and backup dialogs", async ({ page }) => {
+  await page.locator("#addButton").click();
+  await expect(page.locator("#title")).toBeFocused();
+  for (let i = 0; i < 12; i += 1) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.querySelector("#modalBackdrop [role='dialog']").contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#modalBackdrop")).not.toHaveClass(/open/);
+
+  await page.locator("#backupButton").click();
+  await expect(page.locator("#exportBackup")).toBeFocused();
+  for (let i = 0; i < 12; i += 1) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.querySelector("#backupBackdrop [role='dialog']").contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#backupBackdrop")).not.toHaveClass(/open/);
+});
+
 test("refuses to write when cross-tab locking is unavailable", async ({ browser }) => {
   const context = await browser.newContext();
   await context.addInitScript(() => {
