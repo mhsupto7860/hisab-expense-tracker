@@ -643,12 +643,9 @@
         function applicableTransactionSources(sources) {
           const primary = sources.find((source) => source.key === STORAGE_KEY);
           const otherSources = sources.filter((source) => source.key !== STORAGE_KEY);
-          if (!primary) return otherSources;
-          if (primary.transactions.length) return [primary];
-          const automatic = otherSources.find((source) => source.key === AUTO_BACKUP_KEY);
-          if (automatic?.transactions.length) return [primary, automatic];
-          if (!automatic) return [primary, ...otherSources.filter((source) => source.transactions.length)];
-          return [primary];
+          // A present primary key, including an intentionally empty array, is authoritative.
+          // Only recover from alternate sources when the primary key is absent.
+          return primary ? [primary] : otherSources;
         }
 
         function loadTransactions() {
