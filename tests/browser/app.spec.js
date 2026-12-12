@@ -57,6 +57,36 @@ test("recovers missing or corrupt settings from a valid automatic backup", async
   }), { timeout: 15_000 }).toBe(600);
 });
 
+test("refuses writes when fallback sources contain conflicting transaction IDs", async ({ page }) => {
+  const autoRecord = {
+    id: "duplicate-recovery-id",
+    title: "backup version",
+    amount: 10,
+    date: "2026-12-12",
+    category: "food",
+    type: "expense"
+  };
+  const legacyRecord = { ...autoRecord, title: "legacy version", amount: 20 };
+  await page.evaluate(({ backupRecord, oldRecord }) => {
+    localStorage.setItem("hisab-auto-backup-v1", JSON.stringify({
+      app: "hisab-expense-tracker",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: { language: "bn", currency: "BDT", monthlyBudget: 0, hideAmounts: false, pinHash: null, pinSalt: null },
+      transactions: [backupRecord]
+    }));
+    localStorage.setItem("legacy-transactions", JSON.stringify([oldRecord]));
+  }, { backupRecord: autoRecord, oldRecord: legacyRecord });
+  await page.reload();
+  await page.locator("#addButton").click();
+  await page.locator("#title").fill("must not overwrite conflicting recovery");
+  await page.locator("#amount").fill("1.00");
+  await page.locator("#date").fill("2026-12-12");
+  await page.locator("#saveButton").click();
+  await expect(page.locator("#toast")).toContainText("একই আইডির ভিন্ন লেনদেন");
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+});
+
 test("does not resurrect deleted rows from a stale automatic backup", async ({ page }) => {
   const oldRecord = {
     id: "deleted-record-id",
