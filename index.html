@@ -681,6 +681,16 @@
             return normalizeSettings(value);
           } catch (error) {
             console.error("Could not load saved settings:", error);
+            try {
+              const backup = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
+              if (backup && backup.app === BACKUP_APP_ID && backup.version === BACKUP_VERSION &&
+                  isValidSettings(backup.settings)) {
+                console.warn("Recovered settings from the latest automatic backup.");
+                return normalizeSettings(backup.settings);
+              }
+            } catch (backupError) {
+              console.error("Could not recover settings from automatic backup:", backupError);
+            }
             return { ...DEFAULT_SETTINGS };
           }
         }
@@ -1505,19 +1515,43 @@
           closeSettings();
           showToast(backupSaved ? "সেটিংস সংরক্ষণ হয়েছে" : "সেটিংস সংরক্ষণ হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি");
         });
+        let failedPinAttempts = 0;
+        let pinCooldownTimer = null;
         $("#unlockForm").addEventListener("submit", async (event) => {
           event.preventDefault();
-          const enteredPin = $("#unlockPin").value;
+          const pinInput = $("#unlockPin");
+          const submitButton = $("#unlockForm button[type='submit']");
+          if (pinInput.disabled) return;
+          const enteredPin = pinInput.value;
+          submitButton.disabled = true;
           try {
             if (await verifyPin(enteredPin)) {
+              failedPinAttempts = 0;
+              if (pinCooldownTimer) clearTimeout(pinCooldownTimer);
               hidePinLock();
+              submitButton.disabled = false;
               return;
             }
-            $("#lockError").textContent = "PIN সঠিক নয়। আবার চেষ্টা করুন।";
-            $("#unlockPin").value = "";
-            $("#unlockPin").focus();
+            failedPinAttempts += 1;
+            pinInput.value = "";
+            if (failedPinAttempts % 5 === 0) {
+              const seconds = Math.min(300, 30 * (2 ** Math.floor(failedPinAttempts / 5 - 1)));
+              pinInput.disabled = true;
+              $("#lockError").textContent = `বারবার ভুল PIN দেওয়া হয়েছে। ${seconds} সেকেন্ড অপেক্ষা করুন।`;
+              pinCooldownTimer = setTimeout(() => {
+                pinInput.disabled = false;
+                submitButton.disabled = false;
+                $("#lockError").textContent = "আবার PIN দিয়ে চেষ্টা করুন।";
+                pinInput.focus();
+              }, seconds * 1000);
+            } else {
+              $("#lockError").textContent = `PIN সঠিক নয়। আরও ${5 - (failedPinAttempts % 5)} বার ভুল হলে সাময়িকভাবে লক হবে।`;
+              submitButton.disabled = false;
+              pinInput.focus();
+            }
           } catch (error) {
             $("#lockError").textContent = error instanceof Error ? error.message : "PIN যাচাই করা যায়নি।";
+            submitButton.disabled = false;
           }
         });
         $("#reportPeriod").addEventListener("change", setReportControls);
@@ -1557,9 +1591,10 @@
           event.preventDefault();
           if (!els.form.reportValidity()) return;
           const formData = new FormData(els.form);
-          const amount = Number(formData.get("amount"));
+          const rawAmount = Number(formData.get("amount"));
+          const amount = Math.round((rawAmount + Number.EPSILON) * 100) / 100;
           const title = String(formData.get("title")).trim();
-          if (!Number.isFinite(amount) || amount <= 0 || !title) {
+          if (!Number.isFinite(rawAmount) || !Number.isFinite(amount) || amount <= 0 || !title) {
             showToast("সঠিক নাম ও পরিমাণ লিখুন।");
             return;
           }
