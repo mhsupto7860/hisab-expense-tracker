@@ -34,3 +34,4 @@ Run these checks in a separate browser profile or with a disposable copy of the 
 - [ ] Test current Chrome, Firefox and Safari where available.
 - [ ] Test storage quota failure using disposable data only.
 - [ ] Open the app in two tabs and check whether simultaneous edits can overwrite one another. This remains a known limitation until conflict-safe writes are implemented.
+\n## Automated Chromium coverage\n\nThe Playwright suite in `tests/browser/app.spec.js` runs on every push and pull request. It verifies transaction totals, JSON backup export/import, Excel ZIP signature, print report content, invalid backup rejection, concurrent multi-tab additions and stale-edit conflict handling. CI uploads the Playwright report for 14 days. Manual testing is still required for Safari/Firefox, screen readers, real printer/PDF output and storage-quota failures.\n
