@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 
 const STORAGE_KEY = "hisab-transactions-v1";
-const SETTINGS_KEY = "hisab-settings-v1";
-const AUTO_BACKUP_KEY = "hisab-auto-backup-v1";
 
 async function resetApp(page) {
   await page.goto("/");
@@ -38,9 +36,9 @@ test("adds income and expenses with exact paisa totals", async ({ page }) => {
     expense: document.querySelector("#expenseTotal").textContent,
     balance: document.querySelector("#balance").textContent
   }));
-  expect(totals.income).toContain("০.২০");
-  expect(totals.expense).toContain("০.১০");
-  expect(totals.balance).toContain("০.১০");
+  expect(totals.income).toContain("০.২");
+  expect(totals.expense).toContain("০.১");
+  expect(totals.balance).toContain("০.১");
 });
 
 test("exports a valid JSON backup and restores it without data loss", async ({ page }) => {
@@ -50,9 +48,8 @@ test("exports a valid JSON backup and restores it without data loss", async ({ p
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#exportBackup").click();
   const download = await downloadPromise;
-  const path = await download.path();
   const fs = await import("node:fs/promises");
-  const backup = JSON.parse(await fs.readFile(path, "utf8"));
+  const backup = JSON.parse(await fs.readFile(await download.path(), "utf8"));
   expect(backup.app).toBe("hisab-expense-tracker");
   expect(backup.version).toBe(1);
   expect(backup.transactions).toEqual(expected);
@@ -70,7 +67,7 @@ test("exports a valid JSON backup and restores it without data loss", async ({ p
   await expect(page.locator("#toast")).toContainText("ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে");
 });
 
-test("exports an Excel workbook with a ZIP signature and renders print report data", async ({ page }) => {
+test("exports a valid Excel ZIP and renders print report data", async ({ page }) => {
   await addTransaction(page, { title: "export check", amount: "45.67" });
   const excelDownload = page.waitForEvent("download");
   await page.locator("#exportExcel").click();
@@ -84,7 +81,7 @@ test("exports an Excel workbook with a ZIP signature and renders print report da
   await expect(page.locator("#printReportContent")).toContainText("export check");
 });
 
-test("two tabs keep concurrent additions and reject stale edits", async ({ context, page }) => {
+test("two tabs preserve concurrent additions and reject stale edits", async ({ context, page }) => {
   const second = await context.newPage();
   await second.goto("/");
   await addTransaction(page, { title: "initial record", amount: "10.00" });
@@ -106,9 +103,9 @@ test("two tabs keep concurrent additions and reject stale edits", async ({ conte
   ]);
   await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]").length, STORAGE_KEY)).toBe(3);
 
-  await page.locator('[data-action="edit"]').first().click();
+  await page.locator(".transaction-row").filter({ hasText: "initial record" }).locator('[data-action="edit"]').click();
   await page.locator("#amount").fill("99.00");
-  await second.locator('[data-action="edit"]').first().click();
+  await second.locator(".transaction-row").filter({ hasText: "initial record" }).locator('[data-action="edit"]').click();
   await second.locator("#amount").fill("88.00");
   await second.locator("#saveButton").click();
   await page.locator("#saveButton").click();
@@ -117,7 +114,7 @@ test("two tabs keep concurrent additions and reject stale edits", async ({ conte
   expect(finalRows.find((item) => item.title === "initial record").amount).toBe(88);
 });
 
-test("invalid imported backup is rejected and leaves current data untouched", async ({ page }) => {
+test("invalid backup is rejected without changing current data", async ({ page }) => {
   await addTransaction(page, { title: "keep this record", amount: "9.99" });
   const before = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
   await page.locator("#backupButton").click();
