@@ -24,6 +24,7 @@
       }
 
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body { margin: 0; color: var(--ink); background: var(--canvas); font-family: "Hind Siliguri", sans-serif; font-size: 15px; -webkit-font-smoothing: antialiased; }
       button, input, select { font: inherit; }
       button { cursor: pointer; }
@@ -98,10 +99,37 @@
       .legend-dot { width: 8px; height: 8px; border-radius: 3px; background: #b8ead7; }
       .legend-dot.current { background: var(--green); }
       .report-total { font: 600 12px "DM Sans", sans-serif; color: #66758a; }
+      .report-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 8px; }
+      .report-date { min-width: 135px; }
+      .custom-range { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: #8d99a9; font-size: 11px; }
+      .report-downloads { display: flex; gap: 7px; margin-left: auto; }
+      .report-downloads .secondary-btn { min-height: 34px; padding: 0 10px; font-size: 11px; }
+      .report-error { color: #c55359; font-size: 11px; margin: 0 0 6px; }
+      .report-error:empty { display: none; }
       .quick-summary { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .summary-box { border-radius: 10px; background: #f8fafb; padding: 12px; }
       .summary-box span { color: #8d99a9; font-size: 11px; display: block; }
       .summary-box strong { font: 600 15px "DM Sans", sans-serif; display: block; margin-top: 4px; }
+      .budget-panel { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 13px; }
+      .budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .budget-heading strong { display: block; color: #68768a; font-size: 12px; }
+      .budget-heading small { display: block; color: #9aa4b2; font-size: 10px; margin-top: 3px; }
+      .text-btn { border: 0; background: transparent; color: var(--green-dark); padding: 5px 0; font-size: 11px; font-weight: 600; }
+      .budget-track { height: 6px; overflow: hidden; border-radius: 6px; background: #edf2f2; margin-top: 11px; }
+      .budget-track span { display: block; width: 0; height: 100%; background: var(--green); border-radius: inherit; transition: width .25s ease; }
+      .budget-track span.over { background: var(--red); }
+      .budget-status { min-height: 16px; margin-top: 6px; color: #8d99a9; font-size: 10px; }
+      .budget-status.over { color: #c55359; }
+      .category-report { margin-top: 18px; padding: 21px 22px; }
+      .category-chart { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 22px; }
+      .category-chart-row { min-width: 0; }
+      .category-chart-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; color: #718095; font-size: 11px; }
+      .category-chart-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .category-chart-value { white-space: nowrap; font-family: "DM Sans", "Hind Siliguri", sans-serif; font-weight: 600; }
+      .category-chart-track { height: 7px; overflow: hidden; border-radius: 7px; background: #f0f3f5; }
+      .category-chart-fill { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: #68c7a2; }
+      .category-chart-fill.income { background: #8c81df; }
+      .category-empty { grid-column: 1 / -1; color: #9aa4b2; text-align: center; font-size: 12px; padding: 12px; }
       .transactions { margin-top: 21px; padding: 21px 22px 4px; }
       .transactions .section-heading { margin-bottom: 14px; }
       .search-wrap { position: relative; }
@@ -172,6 +200,27 @@
       .backup-status { min-height: 0; margin-top: 10px; color: #66758a; font-size: 12px; line-height: 1.5; }
       .backup-status.error { color: #c55359; }
       .backup-status:empty { display: none; }
+      .data-source-status { margin-top: 10px; padding: 9px 10px; border-radius: 8px; color: #64758a; background: #f4f8fa; font-size: 11px; line-height: 1.55; }
+      .data-source-status.source-error { color: #a84248; background: #fff0ef; }
+      .data-source-status:empty { display: none; }
+      .settings-modal { max-height: min(90vh, 760px); overflow-y: auto; }
+      .setting-toggle { display: flex; align-items: flex-start; gap: 10px; margin-top: 15px; padding: 11px; background: #f8fafb; border: 1px solid #edf0f4; border-radius: 10px; cursor: pointer; }
+      .setting-toggle input { margin: 3px 0 0; accent-color: var(--green); }
+      .setting-toggle strong, .setting-toggle small { display: block; }
+      .setting-toggle strong { color: #58677b; font-size: 12px; font-weight: 600; }
+      .setting-toggle small { color: #929eac; font-size: 10px; line-height: 1.5; margin-top: 3px; }
+      .settings-divider { height: 1px; background: var(--line); margin: 17px 0; }
+      .pin-confirm-field { margin-top: 12px; }
+      .privacy-disclosure { color: #8c98a7; background: #f7f8fb; border-radius: 9px; padding: 10px; font-size: 10px; line-height: 1.6; margin: 15px 0 0; }
+      .lock-screen { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: #f6f7fb; }
+      .lock-card { width: min(100%, 350px); padding: 28px; border: 1px solid #edf0f5; border-radius: 17px; background: white; box-shadow: var(--shadow); text-align: center; }
+      .lock-brand { margin: 0 auto 15px; font-size: 22px; font-weight: 700; }
+      .lock-card h1 { margin: 0; font-size: 20px; }
+      .lock-card p { color: #8d99a9; font-size: 12px; margin: 5px 0 18px; }
+      .lock-card input { width: 100%; height: 44px; border: 1px solid #e8ebf0; border-radius: 9px; text-align: center; letter-spacing: 5px; font-size: 18px; outline: none; }
+      .lock-card .primary-btn { width: 100%; margin-top: 11px; }
+      .lock-error { min-height: 16px; color: #c55359; font-size: 11px; margin-top: 5px; }
+      #printReportContent { display: none; }
       .mobile-nav { display: none; }
 
       @media (max-width: 1050px) {
@@ -194,6 +243,7 @@
         .greeting p { font-size: 12px; }
         .today-chip { display: none; }
         .top-actions { gap: 0; }
+        .top-actions .settings-shortcut, .top-actions .lock-shortcut { padding: 7px; }
         .top-actions .primary-btn { min-height: 39px; padding: 0 12px; font-size: 12px; }
         .overview { grid-template-columns: 1fr 1fr; gap: 11px; }
         .balance-card { grid-column: 1 / -1; min-height: 145px; }
@@ -205,10 +255,20 @@
         .stat-foot { font-size: 11px; margin-top: 4px; }
         .content-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 15px; }
         .section-card { padding: 18px; }
+        .section-heading { align-items: flex-start; flex-wrap: wrap; }
+        .report-controls { gap: 6px; }
+        .report-controls > .select-control, .report-date { flex: 1 1 120px; min-width: 0; }
+        .custom-range { flex: 1 1 100%; }
+        .custom-range .report-date { min-width: 0; width: 0; flex: 1; }
+        .report-downloads { width: 100%; margin-left: 0; }
+        .report-downloads .secondary-btn { flex: 1; }
+        .category-report { padding: 18px; }
+        .category-chart { grid-template-columns: 1fr; gap: 11px; }
         .chart-wrap { height: 205px; }
         .transactions { margin-top: 15px; padding: 18px 14px 3px; }
         .transactions .section-heading { align-items: flex-start; }
         .transactions .heading-right { flex-wrap: wrap; justify-content: flex-end; }
+        .transactions .heading-right > * { max-width: 100%; }
         .search { width: 140px; }
         .table-head, .transaction-row { grid-template-columns: minmax(125px, 1.5fr) minmax(72px, .7fr) minmax(75px, .8fr) 42px; gap: 7px; }
         .table-head > :nth-child(3), .transaction-row > :nth-child(3) { display: none; }
@@ -237,6 +297,19 @@
         .search { width: 112px; }
         .transactions .section-heading h2 { font-size: 15px; }
         .select-control { padding: 0 6px; }
+        .top-actions .settings-shortcut, .top-actions .lock-shortcut { padding: 5px; }
+        .top-actions .settings-shortcut svg, .top-actions .lock-shortcut svg { width: 15px; height: 15px; }
+        .top-actions .primary-btn { padding: 0 8px; gap: 4px; }
+      }
+      @media print {
+        body.printing-report > :not(#printReportContent) { display: none !important; }
+        body.printing-report #printReportContent { display: block !important; padding: 18px; color: #18212d; font-family: Arial, sans-serif; }
+        #printReportContent h1 { font-size: 20px; margin: 0 0 5px; }
+        #printReportContent p { margin: 0 0 14px; color: #596779; font-size: 12px; }
+        #printReportContent table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        #printReportContent th, #printReportContent td { text-align: left; padding: 7px; border: 1px solid #dfe4ea; }
+        #printReportContent th { background: #f1f5f7; }
+        #printReportContent tfoot { font-weight: bold; }
       }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
     </style>
@@ -264,7 +337,7 @@
       <main class="main">
         <header class="topbar" id="overview">
           <div class="greeting"><h1 id="greeting">শুভ সকাল 👋</h1><p>আপনার আর্থিক অবস্থার এক ঝলক দেখুন।</p></div>
-          <div class="top-actions"><div class="today-chip" id="today"></div><button class="primary-btn" id="addButton"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>নতুন লেনদেন</button></div>
+          <div class="top-actions"><div class="today-chip" id="today"></div><button class="icon-btn settings-shortcut" id="settingsButton" type="button" aria-label="সেটিংস"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button><button class="icon-btn lock-shortcut" id="lockButton" type="button" aria-label="অ্যাপ লক করুন" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button><button class="primary-btn" id="addButton"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>নতুন লেনদেন</button></div>
         </header>
 
         <section class="overview" aria-label="আর্থিক সারাংশ">
@@ -286,22 +359,40 @@
         <section class="content-grid" id="reports">
           <div class="card section-card">
             <div class="section-heading">
-              <div><h2>মাসিক খরচের রিপোর্ট</h2><div class="section-sub">গত ৬ মাসের আয় ও খরচ</div></div>
+              <div><h2>আয়-ব্যয়ের রিপোর্ট</h2><div class="section-sub">সারাংশ ও ক্যাটাগরি নির্বাচিত সময়ের; চার্টে গত ৬ মাস</div></div>
               <div class="chart-legend"><span class="legend-item"><i class="legend-dot"></i>আয়</span><span class="legend-item"><i class="legend-dot current"></i>খরচ</span></div>
             </div>
+            <div class="report-controls">
+              <select class="select-control" id="reportPeriod" aria-label="রিপোর্টের সময়সীমা"><option value="month">মাসিক</option><option value="year">বার্ষিক</option><option value="custom">কাস্টম তারিখ</option></select>
+              <input class="select-control report-date" id="reportMonthInput" type="month" aria-label="রিপোর্টের মাস" />
+              <input class="select-control report-date" id="reportYearInput" type="number" min="2000" max="2100" aria-label="রিপোর্টের বছর" hidden />
+              <div class="custom-range" id="customRange" hidden><input class="select-control report-date" id="reportStart" type="date" aria-label="শুরুর তারিখ" /><span>থেকে</span><input class="select-control report-date" id="reportEnd" type="date" aria-label="শেষের তারিখ" /></div>
+              <div class="report-downloads"><button class="secondary-btn" id="exportExcel" type="button">Excel ডাউনলোড</button><button class="secondary-btn" id="exportPdf" type="button">PDF / প্রিন্ট</button></div>
+            </div>
+            <div class="report-error" id="reportError" role="status" aria-live="polite"></div>
             <div class="chart-wrap" id="chart" role="img" aria-label="গত ছয় মাসের আয় এবং খরচের তুলনা"></div>
           </div>
           <div class="card section-card">
             <div class="section-heading">
-              <div><h2>এই মাসের সারাংশ</h2><div class="section-sub" id="reportMonth"></div></div>
+              <div><h2>এই সময়ের সারাংশ</h2><div class="section-sub" id="reportMonth"></div></div>
               <span class="report-total" id="monthSpend">৳০</span>
             </div>
             <div class="quick-summary">
-              <div class="summary-box"><span>এই মাসে আয়</span><strong class="positive" id="monthIncome">৳০</strong></div>
-              <div class="summary-box"><span>এই মাসে খরচ</span><strong class="negative" id="monthExpense">৳০</strong></div>
+              <div class="summary-box"><span>এই সময়ে আয়</span><strong class="positive" id="monthIncome">৳০</strong></div>
+              <div class="summary-box"><span>এই সময়ে খরচ</span><strong class="negative" id="monthExpense">৳০</strong></div>
             </div>
             <div style="font-size:12px;color:#99a4b1;margin-top:15px;line-height:1.55" id="monthInsight">এই মাসের লেনদেন যোগ করলে আপনার সারাংশ এখানে দেখা যাবে।</div>
+            <div class="budget-panel">
+              <div class="budget-heading"><div><strong>মাসিক বাজেট</strong><small id="budgetLabel">সেটিংসে আপনার বাজেট নির্ধারণ করুন</small></div><button class="text-btn" id="budgetSettingsButton" type="button">সেট করুন</button></div>
+              <div class="budget-track"><span id="budgetProgress"></span></div>
+              <div class="budget-status" id="budgetStatus"></div>
+            </div>
           </div>
+        </section>
+
+        <section class="card category-report" aria-labelledby="categoryReportTitle">
+          <div class="section-heading"><div><h2 id="categoryReportTitle">ক্যাটাগরি অনুযায়ী রিপোর্ট</h2><div class="section-sub">নির্বাচিত সময়সীমার ক্যাটাগরি-ভিত্তিক হিসাব</div></div><select class="select-control" id="categoryType"><option value="expense">খরচ</option><option value="income">আয়</option></select></div>
+          <div id="categoryChart" class="category-chart"></div>
         </section>
 
         <section class="card transactions" id="transactions">
@@ -310,6 +401,8 @@
             <div class="heading-right">
               <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input class="search" id="search" type="search" placeholder="খুঁজুন..." aria-label="লেনদেন খুঁজুন"></div>
               <select class="select-control" id="filter" aria-label="লেনদেনের ধরন"><option value="all">সব</option><option value="expense">খরচ</option><option value="income">আয়</option></select>
+              <select class="select-control" id="categoryFilter" aria-label="ক্যাটাগরি"><option value="all">সব ক্যাটাগরি</option></select>
+              <select class="select-control" id="sortFilter" aria-label="সাজানোর ধরন"><option value="newest">নতুন আগে</option><option value="oldest">পুরোনো আগে</option><option value="highest">বেশি পরিমাণ</option><option value="lowest">কম পরিমাণ</option></select>
             </div>
           </div>
           <div class="table-head"><span>বিবরণ</span><span>তারিখ</span><span>ধরন</span><span>পরিমাণ</span><span></span></div>
@@ -367,11 +460,44 @@
         <p class="backup-note">পুনরুদ্ধার করলে বর্তমান লেনদেন ও সেটিংস ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে একটি ব্যাকআপ ডাউনলোড করে রাখুন।</p>
         <div class="backup-history" id="backupHistory">সর্বশেষ ব্যাকআপ: এখনো নেই</div>
         <div class="storage-warning" id="storageWarning" role="status" aria-live="polite"></div>
+        <div class="data-source-status" id="dataSourceStatus" role="status" aria-live="polite"></div>
         <p class="backup-note">স্বয়ংক্রিয় ব্যাকআপ শুধু এই ব্রাউজারের স্থানীয় স্টোরেজে থাকে; কোনো সার্ভারে পাঠানো হয় না।</p>
         <div class="backup-status" id="backupStatus" role="status" aria-live="polite"></div>
         <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelBackup">বন্ধ করুন</button></div>
       </section>
     </div>
+
+    <div class="modal-backdrop" id="settingsBackdrop" role="presentation">
+      <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal-head">
+          <div><h2 id="settingsTitle">সেটিংস ও গোপনীয়তা</h2><p>আপনার পছন্দ এই ডিভাইসেই সংরক্ষিত থাকবে</p></div>
+          <button class="close-btn" id="closeSettings" type="button" aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <form id="settingsForm">
+          <div class="field"><label for="monthlyBudgetInput">মাসিক খরচের বাজেট (৳)</label><input id="monthlyBudgetInput" type="number" min="0" step="100" placeholder="যেমন: ২০০০০" /></div>
+          <label class="setting-toggle"><input id="hideAmountsInput" type="checkbox" /><span><strong>ড্যাশবোর্ডে টাকার অঙ্ক লুকান</strong><small>শুধু স্ক্রিনে লুকাবে; রিপোর্ট ও ব্যাকআপের তথ্য বদলাবে না।</small></span></label>
+          <div class="settings-divider"></div>
+          <div class="field"><label for="newPinInput">PIN লক (৪–৮ অঙ্ক)</label><input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="PIN সেট বা পরিবর্তন করতে লিখুন" /></div>
+          <div class="field pin-confirm-field"><label for="confirmPinInput">PIN আবার লিখুন</label><input id="confirmPinInput" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password" placeholder="নিশ্চিত করুন" /></div>
+          <label class="setting-toggle remove-pin-row" id="removePinRow" hidden><input id="removePinInput" type="checkbox" /><span><strong>বর্তমান PIN বন্ধ করুন</strong><small>PIN বন্ধ করলে অ্যাপ খুলতে আর PIN লাগবে না।</small></span></label>
+          <p class="privacy-disclosure">গোপনীয়তা: ডেটা এই ব্রাউজারের LocalStorage-এ থাকে এবং কোনো সার্ভারে পাঠানো হয় না। PIN কেবল স্ক্রিন লক; LocalStorage-এর ডেটা এনক্রিপ্ট করে না। ব্যাকআপে PIN-এর hash থাকবে, আসল PIN নয়।</p>
+          <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelSettings">বাতিল</button><button type="submit" class="primary-btn">সেটিংস সংরক্ষণ</button></div>
+        </form>
+      </section>
+    </div>
+
+    <div class="lock-screen" id="pinLock" hidden>
+      <form class="lock-card" id="unlockForm">
+        <div class="brand-mark lock-brand" aria-hidden="true">৳</div>
+        <h1>হিসাব লক করা আছে</h1>
+        <p>চালিয়ে যেতে আপনার PIN লিখুন।</p>
+        <input id="unlockPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password" aria-label="PIN" required />
+        <div class="lock-error" id="lockError" role="alert"></div>
+        <button class="primary-btn" type="submit">আনলক করুন</button>
+      </form>
+    </div>
+
+    <div id="printReportContent"></div>
 
     <script>
       (() => {
@@ -383,7 +509,9 @@
         const BACKUP_VERSION = 1;
         const MAX_BACKUP_FILE_BYTES = 20 * 1024 * 1024;
         const LOCAL_STORAGE_WARNING_BYTES = 3.5 * 1024 * 1024;
-        const DEFAULT_SETTINGS = Object.freeze({ language: "bn", currency: "BDT" });
+        const DEFAULT_SETTINGS = Object.freeze({
+          language: "bn", currency: "BDT", monthlyBudget: 0, hideAmounts: false, pinHash: null, pinSalt: null
+        });
         const categories = {
           expense: [
             ["food", "খাবার ও বাজার", "🍜"], ["transport", "যাতায়াত", "🚌"],
@@ -397,6 +525,7 @@
           ]
         };
         const bnDigits = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 0 });
+        const plainBnDigits = new Intl.NumberFormat("bn-BD", { useGrouping: false, maximumFractionDigits: 0 });
         const numberFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
         const dateFormat = new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", year: "numeric" });
         const monthFormat = new Intl.DateTimeFormat("bn-BD", { month: "long", year: "numeric" });
@@ -407,24 +536,121 @@
           list: $("#transactionList"), chart: $("#chart"), form: $("#transactionForm"),
           backdrop: $("#modalBackdrop"), search: $("#search"), filter: $("#filter"),
           backupBackdrop: $("#backupBackdrop"), backupFile: $("#backupFile"), backupStatus: $("#backupStatus"),
-          backupHistory: $("#backupHistory"), storageWarning: $("#storageWarning")
+          backupHistory: $("#backupHistory"), storageWarning: $("#storageWarning"),
+          dataSourceStatus: $("#dataSourceStatus"), categoryFilter: $("#categoryFilter"), sortFilter: $("#sortFilter")
         };
-        let transactions = loadTransactions();
         let settings = loadSettings();
+        let transactions = loadTransactions();
         let hasAutomaticBackup = false;
         let latestBackupInfo = readLatestBackupInfo();
         let selectedType = "expense";
         let editingId = null;
         let toastTimeout;
 
+        function extractStoredTransactions(value) {
+          if (Array.isArray(value)) return value;
+          if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+          if (Array.isArray(value.transactions)) return value.transactions;
+          if (value.data && Array.isArray(value.data.transactions)) return value.data.transactions;
+          if (value.state && Array.isArray(value.state.transactions)) return value.state.transactions;
+          return null;
+        }
+
+        function validateTransactionList(items) {
+          if (!Array.isArray(items)) throw new Error("লেনদেনের তালিকা সঠিক নয়।");
+          const ids = new Set();
+          return items.map((item) => {
+            if (!item || typeof item !== "object" || Array.isArray(item) ||
+                typeof item.id !== "string" || !item.id.trim() || item.id.length > 128 ||
+                ids.has(item.id) ||
+                (item.type !== "income" && item.type !== "expense") ||
+                typeof item.title !== "string" || !item.title.trim() || item.title.length > 60 ||
+                !Number.isFinite(item.amount) || item.amount <= 0 ||
+                typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
+                Number.isNaN(dateFromString(item.date).getTime()) || localDateString(dateFromString(item.date)) !== item.date ||
+                !categories[item.type].some(([category]) => category === item.category)) {
+              throw new Error("লেনদেনের একটি বা একাধিক তথ্য সঠিক নয়।");
+            }
+            ids.add(item.id);
+            return { ...item };
+          });
+        }
+
+        function readTransactionSources() {
+          const sources = [];
+          const issues = [];
+          try {
+            const candidateKeys = [];
+            for (let index = 0; index < localStorage.length; index += 1) {
+              const key = localStorage.key(index);
+              if (key && (key === STORAGE_KEY || key === AUTO_BACKUP_KEY || /transaction|expense/i.test(key))) {
+                candidateKeys.push(key);
+              }
+            }
+            if (!candidateKeys.includes(STORAGE_KEY)) candidateKeys.push(STORAGE_KEY);
+            candidateKeys.sort((left, right) => {
+              const priority = (key) => key === STORAGE_KEY ? 0 : key === AUTO_BACKUP_KEY ? 1 : 2;
+              return priority(left) - priority(right) || left.localeCompare(right);
+            });
+            for (const key of candidateKeys) {
+              const raw = localStorage.getItem(key);
+              if (raw === null) continue;
+              try {
+                const parsed = JSON.parse(raw);
+                if (key === AUTO_BACKUP_KEY &&
+                    (!parsed || parsed.app !== BACKUP_APP_ID || parsed.version !== BACKUP_VERSION ||
+                     !isValidSettings(parsed.settings) || typeof parsed.exportedAt !== "string" ||
+                     !Number.isFinite(Date.parse(parsed.exportedAt)))) {
+                  throw new Error("স্বয়ংক্রিয় ব্যাকআপের কাঠামো সঠিক নয়।");
+                }
+                const list = extractStoredTransactions(parsed);
+                if (!list) continue;
+                sources.push({ key, transactions: validateTransactionList(list) });
+              } catch (error) {
+                issues.push({ key, message: error instanceof Error ? error.message : "তথ্য যাচাই করা যায়নি।" });
+              }
+            }
+          } catch (error) {
+            issues.push({ key: "LocalStorage", message: error instanceof Error ? error.message : "LocalStorage পড়া যায়নি।" });
+          }
+          return { sources, issues };
+        }
+
+        function mergeTransactionSources(sources) {
+          const byId = new Map();
+          let conflicts = 0;
+          for (const source of sources) {
+            for (const item of source.transactions) {
+              const existing = byId.get(item.id);
+              if (!existing) byId.set(item.id, item);
+              else if (JSON.stringify(existing) !== JSON.stringify(item)) conflicts += 1;
+            }
+          }
+          return {
+            transactions: [...byId.values()].sort((left, right) => right.date.localeCompare(left.date) || right.id.localeCompare(left.id)),
+            conflicts
+          };
+        }
+
+        function applicableTransactionSources(sources) {
+          const primary = sources.find((source) => source.key === STORAGE_KEY);
+          const otherSources = sources.filter((source) => source.key !== STORAGE_KEY);
+          if (!primary) return otherSources;
+          if (primary.transactions.length) return [primary];
+          const automatic = otherSources.find((source) => source.key === AUTO_BACKUP_KEY);
+          if (automatic?.transactions.length) return [primary, automatic];
+          if (!automatic) return [primary, ...otherSources.filter((source) => source.transactions.length)];
+          return [primary];
+        }
+
         function loadTransactions() {
           try {
-            const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-            if (!Array.isArray(value)) throw new Error("Stored transactions are not a list");
-            return value.filter((item) => item && typeof item.id === "string" &&
-              (item.type === "income" || item.type === "expense") &&
-              typeof item.title === "string" && Number.isFinite(item.amount) && item.amount > 0 &&
-              typeof item.date === "string" && !Number.isNaN(new Date(item.date + "T00:00:00").getTime()));
+            const { sources, issues } = readTransactionSources();
+            if (issues.some((issue) => issue.key === STORAGE_KEY)) {
+              console.error("Could not load the primary transaction source:", issues);
+            }
+            const applicable = applicableTransactionSources(sources);
+            return mergeTransactionSources(applicable.filter((source) => source.transactions.length)).transactions;
           } catch (error) {
             console.error("Could not load saved transactions:", error);
             return [];
@@ -432,8 +658,19 @@
         }
 
         function isValidSettings(value) {
-          return value && typeof value === "object" && !Array.isArray(value) &&
-            value.language === "bn" && value.currency === "BDT";
+          if (!value || typeof value !== "object" || Array.isArray(value) ||
+              value.language !== "bn" || value.currency !== "BDT" ||
+              (value.monthlyBudget !== undefined && (!Number.isFinite(value.monthlyBudget) || value.monthlyBudget < 0)) ||
+              (value.hideAmounts !== undefined && typeof value.hideAmounts !== "boolean")) return false;
+          const hash = value.pinHash;
+          const salt = value.pinSalt;
+          return (hash === undefined || hash === null) && (salt === undefined || salt === null) ||
+            (typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash) &&
+              typeof salt === "string" && /^[a-f0-9]{32}$/i.test(salt));
+        }
+
+        function normalizeSettings(value) {
+          return { ...DEFAULT_SETTINGS, ...value };
         }
 
         function loadSettings() {
@@ -441,7 +678,7 @@
             const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
             if (value === null) return { ...DEFAULT_SETTINGS };
             if (!isValidSettings(value)) throw new Error("Saved settings are invalid");
-            return value;
+            return normalizeSettings(value);
           } catch (error) {
             console.error("Could not load saved settings:", error);
             return { ...DEFAULT_SETTINGS };
@@ -487,6 +724,61 @@
           }
         }
 
+        function getBackupSnapshot() {
+          const { sources, issues } = readTransactionSources();
+          if (issues.length) {
+            throw new Error("LocalStorage-এর একটি সম্ভাব্য লেনদেনের উৎস যাচাই করা যায়নি। কোনো অসম্পূর্ণ ব্যাকআপ না করে আগে ডেটা উৎস পরীক্ষা করুন।");
+          }
+          const primary = sources.find((source) => source.key === STORAGE_KEY);
+          const otherSources = sources.filter((source) => source.key !== STORAGE_KEY);
+          const selectedSources = applicableTransactionSources(sources);
+          const orderedSources = selectedSources
+            .filter((source) => source.transactions.length || source.key === STORAGE_KEY);
+          if (transactions.length) {
+            orderedSources.push({ key: "এই ট্যাবের অবস্থা", transactions: validateTransactionList(transactions) });
+          }
+          const merged = mergeTransactionSources(orderedSources);
+          if (merged.conflicts) {
+            throw new Error("একই লেনদেনের আইডিতে ভিন্ন তথ্য পাওয়া গেছে। সম্ভাব্য ডেটা বাদ পড়া ঠেকাতে ব্যাকআপ বন্ধ রাখা হয়েছে।");
+          }
+          const summary = orderedSources
+            .filter((source) => source.transactions.length)
+            .map((source) => {
+              const label = source.key === STORAGE_KEY ? "প্রধান LocalStorage" :
+                source.key === AUTO_BACKUP_KEY ? "স্বয়ংক্রিয় ব্যাকআপ" :
+                  source.key === "এই ট্যাবের অবস্থা" ? "বর্তমান অ্যাপ" : source.key;
+              return `${label}: ${bnDigits.format(source.transactions.length)}টি`;
+            });
+          const selectedById = new Map(orderedSources.flatMap((source) => source.transactions.map((item) => [item.id, item])));
+          const ignoredRecords = otherSources.reduce((count, source) => count + source.transactions.filter((item) => {
+            const selected = selectedById.get(item.id);
+            return !selected || JSON.stringify(selected) !== JSON.stringify(item);
+          }).length, 0);
+          const allSources = mergeTransactionSources([...orderedSources, ...otherSources]);
+          const sourceSummary = summary.length ? summary.join(" + ") : "LocalStorage-এ কোনো লেনদেন নেই";
+          return {
+            transactions: merged.transactions,
+            recoveryTransactions: allSources.transactions,
+            recoveryConflicts: allSources.conflicts,
+            ignoredRecords,
+            sourceSummary: ignoredRecords
+              ? `${sourceSummary} (${bnDigits.format(ignoredRecords)}টি বিকল্প লেনদেন LocalStorage-এ অক্ষত, ব্যাকআপে মেশানো হয়নি)`
+              : sourceSummary
+          };
+        }
+
+        function readBackupSettings() {
+          try {
+            const raw = localStorage.getItem(SETTINGS_KEY);
+            if (raw === null) return { ...settings };
+            const parsed = JSON.parse(raw);
+            if (!isValidSettings(parsed)) throw new Error("সেটিংসের তথ্য যাচাই করা যায়নি।");
+            return normalizeSettings(parsed);
+          } catch (error) {
+            throw new Error(error instanceof Error ? error.message : "সেটিংস পড়া যায়নি।");
+          }
+        }
+
         function updateBackupInfo() {
           $("#restoreAutomaticBackup").disabled = !hasAutomaticBackup;
           if (latestBackupInfo) {
@@ -500,6 +792,14 @@
           els.storageWarning.textContent = nearLimit
             ? `ব্রাউজারের স্থানীয় স্টোরেজের ব্যবহার প্রায় ${numberFormat.format(usage / 1024)} কেবি। স্টোরেজের সীমা ব্রাউজারভেদে আলাদা—এখনই একটি JSON ব্যাকআপ ডাউনলোড করুন।`
             : "";
+          try {
+            const snapshot = getBackupSnapshot();
+            els.dataSourceStatus.textContent = `ব্যাকআপে ${bnDigits.format(snapshot.transactions.length)}টি লেনদেন থাকবে। ডেটা উৎস: ${snapshot.sourceSummary}।`;
+            els.dataSourceStatus.classList.remove("source-error");
+          } catch (error) {
+            els.dataSourceStatus.textContent = error instanceof Error ? error.message : "ডেটা উৎস যাচাই করা যায়নি।";
+            els.dataSourceStatus.classList.add("source-error");
+          }
           return nearLimit;
         }
 
@@ -551,23 +851,11 @@
           if (!Array.isArray(value.transactions) || !isValidSettings(value.settings)) {
             throw new Error("ব্যাকআপে লেনদেন বা সেটিংসের তথ্য সঠিক নয়।");
           }
-          const ids = new Set();
-          const validTransactions = value.transactions.map((item) => {
-            if (!item || typeof item !== "object" || Array.isArray(item) ||
-                typeof item.id !== "string" || !item.id.trim() || item.id.length > 128 ||
-                ids.has(item.id) ||
-                (item.type !== "income" && item.type !== "expense") ||
-                typeof item.title !== "string" || !item.title.trim() || item.title.length > 60 ||
-                !Number.isFinite(item.amount) || item.amount <= 0 ||
-                typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
-                Number.isNaN(dateFromString(item.date).getTime()) || localDateString(dateFromString(item.date)) !== item.date ||
-                !categories[item.type].some(([category]) => category === item.category)) {
-              throw new Error("ব্যাকআপে একটি বা একাধিক লেনদেনের তথ্য সঠিক নয়।");
-            }
-            ids.add(item.id);
-            return { ...item };
-          });
-          return { transactions: validTransactions, settings: { ...value.settings } };
+          try {
+            return { transactions: validateTransactionList(value.transactions), settings: normalizeSettings(value.settings) };
+          } catch {
+            throw new Error("ব্যাকআপে একটি বা একাধিক লেনদেনের তথ্য সঠিক নয়।");
+          }
         }
 
         function setBackupStatus(message, isError = false) {
@@ -591,8 +879,20 @@
         }
 
         function exportBackup() {
-          const backup = createBackupData();
           try {
+            const snapshot = getBackupSnapshot();
+            let transactionList = snapshot.transactions;
+            let sourceSummary = snapshot.sourceSummary;
+            if (snapshot.ignoredRecords && window.confirm(
+              `প্রধান LocalStorage উৎসের বাইরে ${bnDigits.format(snapshot.ignoredRecords)}টি বিকল্প লেনদেন পাওয়া গেছে।\n\nসব বিকল্প উৎস মিলিয়ে ব্যাকআপ করবেন? কোনো তথ্য মুছে ফেলা হবে না।`
+            )) {
+              if (snapshot.recoveryConflicts) {
+                throw new Error("বিকল্প উৎসে একই আইডির ভিন্ন লেনদেন আছে। নিরাপদে একত্র করা যাচ্ছে না; প্রধান উৎসের ব্যাকআপ ডাউনলোড করুন।");
+              }
+              transactionList = snapshot.recoveryTransactions;
+              sourceSummary = `${sourceSummary} + বিকল্প উৎস`;
+            }
+            const backup = createBackupData(transactionList, readBackupSettings());
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
@@ -607,6 +907,7 @@
             showToast(nearLimit
               ? "ব্যাকআপ ডাউনলোড হয়েছে। স্টোরেজের সতর্কতা দেখুন।"
               : historySaved ? "ব্যাকআপ ফাইল ডাউনলোড হয়েছে" : "ফাইল ডাউনলোড হয়েছে, তবে ব্যাকআপের সময় সংরক্ষণ করা যায়নি");
+            setBackupStatus(`${bnDigits.format(transactionList.length)}টি লেনদেন ব্যাকআপ হয়েছে। উৎস: ${sourceSummary}।`);
           } catch (error) {
             console.error("Could not export backup:", error);
             setBackupStatus("ব্যাকআপ ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।", true);
@@ -639,6 +940,9 @@
           render();
           const automaticBackupSaved = saveAutomaticBackup();
           closeBackupModal();
+          refreshLockButton();
+          if (settings.pinHash) showPinLock();
+          else hidePinLock();
           showToast(automaticBackupSaved
             ? "ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে"
             : "তথ্য ফিরিয়ে আনা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি করা যায়নি");
@@ -695,6 +999,7 @@
             updateBackupInfo();
             return { saved: false, backupSaved: false, nearLimit: true };
           }
+          transactions = nextTransactions;
           const backupSaved = saveAutomaticBackup(nextTransactions);
           return { saved: true, backupSaved, nearLimit: updateBackupInfo() };
         }
@@ -720,27 +1025,102 @@
           toastTimeout = setTimeout(() => toast.classList.remove("show"), 2600);
         }
 
+        function displayMoney(value) { return settings.hideAmounts ? "••••••" : money(value); }
+
+        function getReportRange() {
+          const period = $("#reportPeriod").value;
+          if (period === "month") {
+            const value = $("#reportMonthInput").value;
+            if (!/^\d{4}-\d{2}$/.test(value)) return { error: "রিপোর্টের মাস বেছে নিন।" };
+            const [year, month] = value.split("-").map(Number);
+            const start = localDateString(new Date(year, month - 1, 1));
+            const end = localDateString(new Date(year, month, 0));
+            return { start, end, label: monthFormat.format(new Date(year, month - 1, 1)) };
+          }
+          if (period === "year") {
+            const year = Number($("#reportYearInput").value);
+            if (!Number.isInteger(year) || year < 2000 || year > 2100) return { error: "২০০০ থেকে ২১০০ সালের মধ্যে একটি বছর লিখুন।" };
+            return {
+              start: `${year}-01-01`, end: `${year}-12-31`,
+              label: `${plainBnDigits.format(year)} সালের রিপোর্ট`
+            };
+          }
+          const start = $("#reportStart").value;
+          const end = $("#reportEnd").value;
+          if (!start || !end) return { error: "কাস্টম রিপোর্টের শুরুর ও শেষের তারিখ দিন।" };
+          if (start > end) return { error: "শুরুর তারিখ শেষের তারিখের পরে হতে পারে না।" };
+          return {
+            start, end,
+            label: `${dateFormat.format(dateFromString(start))} – ${dateFormat.format(dateFromString(end))}`
+          };
+        }
+
+        function getReportTransactions() {
+          const range = getReportRange();
+          $("#reportError").textContent = range.error || "";
+          if (range.error) return { range, transactions: [] };
+          return {
+            range,
+            transactions: transactions.filter((item) => item.date >= range.start && item.date <= range.end)
+          };
+        }
+
+        function renderReports() {
+          const { range, transactions: reportItems } = getReportTransactions();
+          $("#reportMonth").textContent = range.error ? "তারিখের সীমা ঠিক করুন" : range.label;
+          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
+          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          $("#monthSpend").textContent = displayMoney(expense);
+          $("#monthIncome").textContent = displayMoney(income);
+          $("#monthExpense").textContent = displayMoney(expense);
+          $("#monthInsight").textContent = reportItems.length
+            ? `${bnDigits.format(reportItems.length)}টি লেনদেন। ${income >= expense ? "এই সময়ে আয় খরচের চেয়ে বেশি—চমৎকার!" : "এই সময়ে খরচ আয়ের চেয়ে বেশি।"}`
+            : range.error ? "সঠিক সময়সীমা নির্বাচন করলে রিপোর্ট দেখা যাবে।" : "এই সময়সীমায় কোনো লেনদেন নেই।";
+          renderCategoryChart(reportItems);
+        }
+
+        function renderCategoryChart(reportItems) {
+          const type = $("#categoryType").value;
+          const totals = categories[type].map(([key, label, icon]) => ({
+            key, label, icon,
+            total: reportItems.filter((item) => item.type === type && item.category === key)
+              .reduce((sum, item) => sum + item.amount, 0)
+          })).filter((item) => item.total > 0).sort((left, right) => right.total - left.total);
+          const max = Math.max(0, ...totals.map((item) => item.total));
+          $("#categoryChart").innerHTML = totals.length ? totals.map((item) => {
+            const width = settings.hideAmounts ? 0 : item.total / max * 100;
+            return `<div class="category-chart-row"><div class="category-chart-meta"><span class="category-chart-label">${item.icon} ${item.label}</span><span class="category-chart-value">${displayMoney(item.total)}</span></div><div class="category-chart-track"><i class="category-chart-fill ${type}" style="width:${width}%"></i></div></div>`;
+          }).join("") : `<div class="category-empty">এই সময়ে কোনো ${type === "income" ? "আয়" : "খরচ"} নেই।</div>`;
+        }
+
+        function renderBudget() {
+          const now = new Date();
+          const spent = transactions.filter((item) => {
+            const date = dateFromString(item.date);
+            return item.type === "expense" && date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+          }).reduce((sum, item) => sum + item.amount, 0);
+          const budget = settings.monthlyBudget || 0;
+          const exceeded = budget > 0 && spent > budget;
+          const ratio = budget > 0 ? Math.min(100, spent / budget * 100) : 0;
+          $("#budgetLabel").textContent = budget > 0 ? `${displayMoney(spent)} / ${displayMoney(budget)} এই মাসে` : "সেটিংসে আপনার বাজেট নির্ধারণ করুন";
+          $("#budgetProgress").style.width = settings.hideAmounts ? "0%" : `${ratio}%`;
+          $("#budgetProgress").classList.toggle("over", exceeded);
+          $("#budgetStatus").classList.toggle("over", exceeded);
+          $("#budgetStatus").textContent = budget <= 0
+            ? "বাজেট দিলে মাসিক খরচের অগ্রগতি এখানে দেখাবে।"
+            : exceeded
+              ? `সতর্কতা: মাসিক বাজেট ${displayMoney(spent - budget)} অতিক্রম করেছে।`
+              : `বাজেটের ${bnDigits.format(Math.round(ratio))}% ব্যবহার হয়েছে।`;
+        }
+
         function renderSummary() {
           const income = transactions.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
           const expense = transactions.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
-          els.balance.textContent = money(income - expense);
-          els.income.textContent = money(income);
-          els.expense.textContent = money(expense);
-
-          const now = new Date();
-          const monthItems = transactions.filter((item) => {
-            const date = dateFromString(item.date);
-            return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-          });
-          const monthIncome = monthItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-          const monthExpense = monthItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
-          $("#reportMonth").textContent = monthFormat.format(now);
-          $("#monthSpend").textContent = money(monthExpense);
-          $("#monthIncome").textContent = money(monthIncome);
-          $("#monthExpense").textContent = money(monthExpense);
-          $("#monthInsight").textContent = monthItems.length
-            ? `এই মাসে ${bnDigits.format(monthItems.length)}টি লেনদেন হয়েছে। ${monthIncome >= monthExpense ? "আপনার আয় খরচের চেয়ে বেশি—চমৎকার!" : "খরচ আয়ের চেয়ে বেশি, তাই বাজেটের দিকে নজর রাখুন।"}`
-            : "এই মাসের লেনদেন যোগ করলে আপনার সারাংশ এখানে দেখা যাবে।";
+          els.balance.textContent = displayMoney(income - expense);
+          els.income.textContent = displayMoney(income);
+          els.expense.textContent = displayMoney(expense);
+          renderReports();
+          renderBudget();
         }
 
         function renderChart() {
@@ -763,11 +1143,12 @@
           const formatAxisAmount = (value) => value >= 1000
             ? `${bnDigits.format(Math.round(value / 1000))}হা`
             : numberFormat.format(value);
-          const yLabels = [max, max / 2, 0].map(formatAxisAmount);
+          const yLabels = settings.hideAmounts ? ["•••", "•••", "•••"] : [max, max / 2, 0].map(formatAxisAmount);
           const bars = months.map((month) => {
-            const incomeHeight = month.income ? Math.max(4, month.income / scaleMax * 100) : 0;
-            const expenseHeight = month.expense ? Math.max(4, month.expense / scaleMax * 100) : 0;
-            return `<div class="bar-month" title="${escapeHtml(month.label)}: আয় ${money(month.income)}, খরচ ${money(month.expense)}"><div class="bar-pair"><i class="bar" style="height:${incomeHeight}%"></i><i class="bar ${month.current ? "current" : ""}" style="height:${expenseHeight}%"></i></div><span class="bar-label">${month.label}</span></div>`;
+            const incomeHeight = settings.hideAmounts ? 0 : month.income ? Math.max(4, month.income / scaleMax * 100) : 0;
+            const expenseHeight = settings.hideAmounts ? 0 : month.expense ? Math.max(4, month.expense / scaleMax * 100) : 0;
+            const title = settings.hideAmounts ? month.label : `${month.label}: আয় ${money(month.income)}, খরচ ${money(month.expense)}`;
+            return `<div class="bar-month" title="${escapeHtml(title)}"><div class="bar-pair"><i class="bar" style="height:${incomeHeight}%"></i><i class="bar ${month.current ? "current" : ""}" style="height:${expenseHeight}%"></i></div><span class="bar-label">${month.label}</span></div>`;
           }).join("");
           els.chart.innerHTML = `<div class="chart"><div class="chart-y"><span>${yLabels[0]}</span><span>${yLabels[1]}</span><span>${yLabels[2]}</span></div><div class="plot"><div class="gridlines"><span></span><span></span><span></span></div><div class="bars">${bars}</div></div></div>`;
         }
@@ -775,10 +1156,17 @@
         function renderTransactions() {
           const query = els.search.value.trim().toLocaleLowerCase("bn");
           const filter = els.filter.value;
+          const category = els.categoryFilter.value;
           const visible = transactions
             .filter((item) => filter === "all" || item.type === filter)
-            .filter((item) => !query || `${item.title} ${categoryFor(item)[1]}`.toLocaleLowerCase("bn").includes(query))
-            .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+            .filter((item) => category === "all" || item.category === category)
+            .filter((item) => !query || `${item.title} ${categoryFor(item)[1]} ${item.date} ${item.amount}`.toLocaleLowerCase("bn").includes(query))
+            .sort((a, b) => {
+              if (els.sortFilter.value === "oldest") return a.date.localeCompare(b.date) || a.id.localeCompare(b.id);
+              if (els.sortFilter.value === "highest") return b.amount - a.amount || b.date.localeCompare(a.date);
+              if (els.sortFilter.value === "lowest") return a.amount - b.amount || b.date.localeCompare(a.date);
+              return b.date.localeCompare(a.date) || b.id.localeCompare(a.id);
+            });
           if (!visible.length) {
             const hasTransactions = transactions.length > 0;
             els.list.innerHTML = `<div class="empty-state"><div class="empty-icon">${hasTransactions ? "🔎" : "🧾"}</div><div>${hasTransactions ? "কোনো লেনদেন খুঁজে পাওয়া যায়নি" : "এখনো কোনো লেনদেন নেই"}</div><div style="font-size:11px;margin-top:4px">${hasTransactions ? "অন্য শব্দ বা ফিল্টার দিয়ে চেষ্টা করুন" : "নতুন লেনদেন যোগ করে শুরু করুন"}</div></div>`;
@@ -791,7 +1179,7 @@
               <div class="transaction-main"><span class="category-icon">${category[2]}</span><div style="min-width:0"><div class="category-title">${escapeHtml(item.title)}</div><div class="category-note">${category[1]}</div></div></div>
               <span class="table-text">${dateFormat.format(dateFromString(item.date))}</span>
               <span><i class="type-pill ${item.type}">${isIncome ? "আয়" : "খরচ"}</i></span>
-              <span class="amount ${isIncome ? "positive" : "negative"}">${isIncome ? "+" : "−"}${money(item.amount)}</span>
+              <span class="amount ${isIncome ? "positive" : "negative"}">${settings.hideAmounts ? "••••••" : `${isIncome ? "+" : "−"}${money(item.amount)}`}</span>
               <span class="row-actions"><button class="icon-btn edit" data-action="edit" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.title)} সম্পাদনা"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 5 5 5M4 20l4.5-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.5 16 4 20Z"/></svg></button><button class="icon-btn delete" data-action="delete" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.title)} মুছুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button></span>
             </article>`;
           }).join("");
@@ -810,6 +1198,231 @@
           });
           const category = $("#category");
           category.innerHTML = categories[type].map(([value, label]) => `<option value="${value}">${label}</option>`).join("");
+        }
+
+        function escapeXml(value) {
+          return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "")
+            .replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[char]));
+        }
+
+        function downloadBlob(blob, filename) {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function concatBytes(parts) {
+          const output = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+          let offset = 0;
+          for (const part of parts) {
+            output.set(part, offset);
+            offset += part.length;
+          }
+          return output;
+        }
+
+        function crc32(bytes) {
+          let crc = 0xffffffff;
+          for (const byte of bytes) {
+            crc ^= byte;
+            for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+          }
+          return (crc ^ 0xffffffff) >>> 0;
+        }
+
+        function createStoredZip(files) {
+          const encoder = new TextEncoder();
+          const now = new Date();
+          const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+          const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+          const localParts = [];
+          const centralParts = [];
+          let localOffset = 0;
+          for (const file of files) {
+            const name = encoder.encode(file.name);
+            const data = encoder.encode(file.content);
+            const crc = crc32(data);
+            const local = new Uint8Array(30 + name.length + data.length);
+            const localView = new DataView(local.buffer);
+            localView.setUint32(0, 0x04034b50, true);
+            localView.setUint16(4, 20, true);
+            localView.setUint16(6, 0x0800, true);
+            localView.setUint16(8, 0, true);
+            localView.setUint16(10, dosTime, true);
+            localView.setUint16(12, dosDate, true);
+            localView.setUint32(14, crc, true);
+            localView.setUint32(18, data.length, true);
+            localView.setUint32(22, data.length, true);
+            localView.setUint16(26, name.length, true);
+            localView.setUint16(28, 0, true);
+            local.set(name, 30);
+            local.set(data, 30 + name.length);
+            localParts.push(local);
+
+            const central = new Uint8Array(46 + name.length);
+            const centralView = new DataView(central.buffer);
+            centralView.setUint32(0, 0x02014b50, true);
+            centralView.setUint16(4, 20, true);
+            centralView.setUint16(6, 20, true);
+            centralView.setUint16(8, 0x0800, true);
+            centralView.setUint16(10, 0, true);
+            centralView.setUint16(12, dosTime, true);
+            centralView.setUint16(14, dosDate, true);
+            centralView.setUint32(16, crc, true);
+            centralView.setUint32(20, data.length, true);
+            centralView.setUint32(24, data.length, true);
+            centralView.setUint16(28, name.length, true);
+            centralView.setUint16(30, 0, true);
+            centralView.setUint16(32, 0, true);
+            centralView.setUint16(34, 0, true);
+            centralView.setUint16(36, 0, true);
+            centralView.setUint32(38, 0, true);
+            centralView.setUint32(42, localOffset, true);
+            central.set(name, 46);
+            centralParts.push(central);
+            localOffset += local.length;
+          }
+          const centralDirectory = concatBytes(centralParts);
+          const end = new Uint8Array(22);
+          const endView = new DataView(end.buffer);
+          endView.setUint32(0, 0x06054b50, true);
+          endView.setUint16(4, 0, true);
+          endView.setUint16(6, 0, true);
+          endView.setUint16(8, files.length, true);
+          endView.setUint16(10, files.length, true);
+          endView.setUint32(12, centralDirectory.length, true);
+          endView.setUint32(16, localOffset, true);
+          endView.setUint16(20, 0, true);
+          return concatBytes([...localParts, centralDirectory, end]);
+        }
+
+        function exportExcelReport() {
+          try {
+            const { range, transactions: reportItems } = getReportTransactions();
+            if (range.error) throw new Error(range.error);
+            const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
+            const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+            const rows = [
+              ["হিসাব — আয়-ব্যয়ের রিপোর্ট"], ["সময়সীমা", range.label],
+              ["মোট আয়", income], ["মোট খরচ", expense], [],
+              ["লেনদেনের নাম", "ক্যাটাগরি", "ধরন", "তারিখ", "পরিমাণ (BDT)"],
+              ...reportItems.map((item) => [item.title, categoryFor(item)[1], item.type === "income" ? "আয়" : "খরচ", item.date, item.amount])
+            ];
+            const columnName = (index) => {
+              let name = "";
+              for (let value = index + 1; value; value = Math.floor((value - 1) / 26)) {
+                name = String.fromCharCode(65 + (value - 1) % 26) + name;
+              }
+              return name;
+            };
+            const sheetRows = rows.map((row, rowIndex) => `<row r="${rowIndex + 1}">${row.map((value, columnIndex) => {
+              if (value === undefined || value === null || value === "") return "";
+              const reference = `${columnName(columnIndex)}${rowIndex + 1}`;
+              return typeof value === "number"
+                ? `<c r="${reference}"><v>${value}</v></c>`
+                : `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+            }).join("")}</row>`).join("");
+            const lastRow = Math.max(6, rows.length);
+            const files = [
+              { name: "[Content_Types].xml", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+              { name: "_rels/.rels", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+              { name: "xl/workbook.xml", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="লেনদেন" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+              { name: "xl/_rels/workbook.xml.rels", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
+              { name: "xl/worksheets/sheet1.xml", content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData><autoFilter ref="A6:E${lastRow}"/></worksheet>` }
+            ];
+            const filename = `hisab-report-${range.start}-${range.end}.xlsx`;
+            downloadBlob(new Blob([createStoredZip(files)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), filename);
+            showToast("Excel রিপোর্ট ডাউনলোড হয়েছে");
+          } catch (error) {
+            showToast(error instanceof Error ? error.message : "Excel রিপোর্ট তৈরি করা যায়নি।");
+          }
+        }
+
+        function printReport() {
+          const { range, transactions: reportItems } = getReportTransactions();
+          if (range.error) {
+            showToast(range.error);
+            return;
+          }
+          const income = reportItems.filter((item) => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
+          const expense = reportItems.filter((item) => item.type === "expense").reduce((sum, item) => sum + item.amount, 0);
+          const rows = reportItems.map((item) => `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(categoryFor(item)[1])}</td><td>${item.type === "income" ? "আয়" : "খরচ"}</td><td>${dateFormat.format(dateFromString(item.date))}</td><td>${money(item.amount)}</td></tr>`).join("");
+          $("#printReportContent").innerHTML = `<h1>হিসাব — আয়-ব্যয়ের রিপোর্ট</h1><p>${escapeHtml(range.label)} · মোট আয় ${money(income)} · মোট খরচ ${money(expense)}</p><table><thead><tr><th>লেনদেন</th><th>ক্যাটাগরি</th><th>ধরন</th><th>তারিখ</th><th>পরিমাণ</th></tr></thead><tbody>${rows || '<tr><td colspan="5">এই সময়ে কোনো লেনদেন নেই।</td></tr>'}</tbody><tfoot><tr><td colspan="4">নিট</td><td>${money(income - expense)}</td></tr></tfoot></table>`;
+          const cleanup = () => document.body.classList.remove("printing-report");
+          window.addEventListener("afterprint", cleanup, { once: true });
+          document.body.classList.add("printing-report");
+          window.print();
+          setTimeout(cleanup, 60000);
+        }
+
+        function bytesToHex(bytes) {
+          return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+        }
+
+        function hexToBytes(value) {
+          if (!/^(?:[a-f0-9]{2})+$/i.test(value)) throw new Error("PIN নিরাপত্তার তথ্য সঠিক নয়।");
+          return Uint8Array.from(value.match(/.{2}/g), (byte) => parseInt(byte, 16));
+        }
+
+        async function hashPin(pin, saltValue) {
+          if (!globalThis.crypto?.subtle) throw new Error("এই ব্রাউজারে নিরাপদ PIN লক সমর্থিত নয়।");
+          const salt = saltValue ? hexToBytes(saltValue) : crypto.getRandomValues(new Uint8Array(16));
+          const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+          const result = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, key, 256);
+          return { pinSalt: bytesToHex(salt), pinHash: bytesToHex(new Uint8Array(result)) };
+        }
+
+        async function verifyPin(pin) {
+          const result = await hashPin(pin, settings.pinSalt);
+          return result.pinHash === settings.pinHash;
+        }
+
+        function showPinLock() {
+          $("#pinLock").hidden = false;
+          document.body.style.overflow = "hidden";
+          setTimeout(() => $("#unlockPin").focus(), 30);
+        }
+
+        function hidePinLock() {
+          $("#pinLock").hidden = true;
+          document.body.style.overflow = "";
+          $("#unlockPin").value = "";
+          $("#lockError").textContent = "";
+        }
+
+        function openSettings() {
+          $("#monthlyBudgetInput").value = settings.monthlyBudget || "";
+          $("#hideAmountsInput").checked = Boolean(settings.hideAmounts);
+          $("#newPinInput").value = "";
+          $("#confirmPinInput").value = "";
+          $("#removePinInput").checked = false;
+          $("#removePinRow").hidden = !settings.pinHash;
+          $("#settingsBackdrop").classList.add("open");
+          document.body.style.overflow = "hidden";
+          $("#monthlyBudgetInput").focus();
+        }
+
+        function closeSettings() {
+          $("#settingsBackdrop").classList.remove("open");
+          document.body.style.overflow = "";
+          $("#settingsForm").reset();
+        }
+
+        function refreshLockButton() {
+          $("#lockButton").hidden = !settings.pinHash;
+        }
+
+        function setReportControls() {
+          const period = $("#reportPeriod").value;
+          $("#reportMonthInput").hidden = period !== "month";
+          $("#reportYearInput").hidden = period !== "year";
+          $("#customRange").hidden = period !== "custom";
+          render();
         }
 
         function openModal(transaction = null) {
@@ -835,6 +1448,86 @@
         }
 
         $("#addButton").addEventListener("click", () => openModal());
+        $("#settingsButton").addEventListener("click", openSettings);
+        $("#budgetSettingsButton").addEventListener("click", openSettings);
+        $("#lockButton").addEventListener("click", showPinLock);
+        $("#closeSettings").addEventListener("click", closeSettings);
+        $("#cancelSettings").addEventListener("click", closeSettings);
+        $("#settingsBackdrop").addEventListener("click", (event) => {
+          if (event.target === $("#settingsBackdrop")) closeSettings();
+        });
+        $("#settingsForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const budgetValue = $("#monthlyBudgetInput").value.trim();
+          const budget = budgetValue ? Number(budgetValue) : 0;
+          const newPin = $("#newPinInput").value;
+          const confirmPin = $("#confirmPinInput").value;
+          const removePin = $("#removePinInput").checked;
+          if (!Number.isFinite(budget) || budget < 0) {
+            showToast("সঠিক মাসিক বাজেট লিখুন।");
+            return;
+          }
+          if (removePin && newPin) {
+            showToast("PIN বন্ধ করতে চাইলে নতুন PIN-এর ঘর খালি রাখুন।");
+            return;
+          }
+          const nextSettings = {
+            ...settings,
+            monthlyBudget: budget,
+            hideAmounts: $("#hideAmountsInput").checked
+          };
+          if (removePin) {
+            nextSettings.pinHash = null;
+            nextSettings.pinSalt = null;
+          } else if (newPin || confirmPin) {
+            if (!/^\d{4,8}$/.test(newPin) || newPin !== confirmPin) {
+              showToast("৪–৮ অঙ্কের একই PIN দুইবার লিখুন।");
+              return;
+            }
+            try {
+              Object.assign(nextSettings, await hashPin(newPin));
+            } catch (error) {
+              showToast(error instanceof Error ? error.message : "PIN তৈরি করা যায়নি।");
+              return;
+            }
+          }
+          try {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+          } catch (error) {
+            console.error("Could not save settings:", error);
+            showToast("সেটিংস সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।");
+            return;
+          }
+          settings = nextSettings;
+          refreshLockButton();
+          render();
+          const backupSaved = saveAutomaticBackup(transactions, settings);
+          closeSettings();
+          showToast(backupSaved ? "সেটিংস সংরক্ষণ হয়েছে" : "সেটিংস সংরক্ষণ হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি");
+        });
+        $("#unlockForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const enteredPin = $("#unlockPin").value;
+          try {
+            if (await verifyPin(enteredPin)) {
+              hidePinLock();
+              return;
+            }
+            $("#lockError").textContent = "PIN সঠিক নয়। আবার চেষ্টা করুন।";
+            $("#unlockPin").value = "";
+            $("#unlockPin").focus();
+          } catch (error) {
+            $("#lockError").textContent = error instanceof Error ? error.message : "PIN যাচাই করা যায়নি।";
+          }
+        });
+        $("#reportPeriod").addEventListener("change", setReportControls);
+        $("#reportMonthInput").addEventListener("change", render);
+        $("#reportYearInput").addEventListener("input", render);
+        $("#reportStart").addEventListener("change", render);
+        $("#reportEnd").addEventListener("change", render);
+        $("#categoryType").addEventListener("change", render);
+        $("#exportExcel").addEventListener("click", exportExcelReport);
+        $("#exportPdf").addEventListener("click", printReport);
         $("#backupButton").addEventListener("click", openBackupModal);
         $("#mobileBackupButton").addEventListener("click", (event) => {
           event.preventDefault();
@@ -857,6 +1550,7 @@
         document.addEventListener("keydown", (event) => {
           if (event.key === "Escape" && els.backdrop.classList.contains("open")) closeModal();
           if (event.key === "Escape" && els.backupBackdrop.classList.contains("open")) closeBackupModal();
+          if (event.key === "Escape" && $("#settingsBackdrop").classList.contains("open")) closeSettings();
         });
         document.querySelectorAll(".type-option").forEach((button) => button.addEventListener("click", () => setType(button.dataset.type)));
         els.form.addEventListener("submit", (event) => {
@@ -914,6 +1608,33 @@
         });
         els.search.addEventListener("input", renderTransactions);
         els.filter.addEventListener("change", renderTransactions);
+        els.categoryFilter.addEventListener("change", renderTransactions);
+        els.sortFilter.addEventListener("change", renderTransactions);
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === STORAGE_KEY || event.key === null) {
+            const { sources, issues } = readTransactionSources();
+            const primary = sources.find((source) => source.key === STORAGE_KEY);
+            if (primary) {
+              transactions = primary.transactions;
+              render();
+            } else if (!issues.length) {
+              transactions = loadTransactions();
+              render();
+            } else {
+              console.error("External transaction storage update is invalid:", issues);
+              showToast("অন্য ট্যাবের লেনদেনের তথ্য যাচাই করা যায়নি।");
+            }
+            updateBackupInfo();
+          }
+          if (event.key === SETTINGS_KEY || event.key === null) {
+            settings = loadSettings();
+            refreshLockButton();
+            render();
+            if (settings.pinHash) showPinLock();
+            else hidePinLock();
+          }
+        });
 
         const hour = new Date().getHours();
         $("#greeting").textContent = `${hour < 12 ? "শুভ সকাল" : hour < 17 ? "শুভ দুপুর" : "শুভ সন্ধ্যা"} 👋`;
@@ -925,8 +1646,20 @@
           });
         });
         updateBackupInfo();
+        const categoryOptions = [...new Map([...categories.expense, ...categories.income].map(([key, label]) => [key, label])).entries()];
+        els.categoryFilter.innerHTML = '<option value="all">সব ক্যাটাগরি</option>' +
+          categoryOptions.map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`).join("");
+        const currentDate = new Date();
+        const currentMonth = localDateString(currentDate).slice(0, 7);
+        $("#reportMonthInput").value = currentMonth;
+        $("#reportYearInput").value = String(currentDate.getFullYear());
+        $("#reportStart").value = `${currentMonth}-01`;
+        $("#reportEnd").value = localDateString(currentDate);
+        setReportControls();
+        refreshLockButton();
         setType("expense");
         render();
+        if (settings.pinHash) showPinLock();
       })();
     </script>
   </body>
