@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
 assert.ok(scripts.length > 0, "index.html must contain an application script");
 for (const [, source] of scripts) new Script(source, { filename: "index.html:inline-script" });
 
@@ -23,13 +23,20 @@ for (const marker of [
   "Number.isSafeInteger(Math.round(budget * 100))",
   "function isValidISODate(value)",
   "(0[1-9]|1[0-2])",
-  "কাস্টম রিপোর্টের সঠিক শুরুর ও শেষের তারিখ দিন।"
+  "কাস্টম রিপোর্টের সঠিক শুরুর ও শেষের তারিখ দিন।",
+  "navigator.locks.request(DATA_LOCK_NAME",
+  "async function persistTransactions(mutator)",
+  "async function persistSettings(nextSettings, expectedSettings)",
+  "async function restoreBackup(backup, expectedState)",
+  "editingOriginal",
+  "অন্য ট্যাব থেকে পরিবর্তিত বা মুছে ফেলা হয়েছে"
 ]) {
   assert.ok(html.includes(marker), "Expected app safeguard or feature: " + marker);
 }
 
-const amountAccumulators = (html.match(/sum \+ Math\.round\(item\.amount \* 100\)/g) || []).length;
+const amountAccumulators = (html.match(/sum \\+ Math\\.round\\(item\\.amount \\* 100\\)/g) || []).length;
 assert.equal(amountAccumulators, 12, "All monetary totals must accumulate integer minor units");
-assert.equal((html.match(/sum \+ item\.amount/g) || []).length, 0, "No floating-point amount accumulator should remain");
+assert.equal((html.match(/sum \\+ item\\.amount/g) || []).length, 0, "No floating-point amount accumulator should remain");
+assert.ok(html.includes("if (localStorage.getItem(STORAGE_KEY) !== expectedState.transactions"), "Restore must detect concurrent transaction changes");
 
 console.log("Static smoke check passed.");
