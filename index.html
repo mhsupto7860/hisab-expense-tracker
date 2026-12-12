@@ -1019,17 +1019,6 @@
           return local.toISOString().slice(0, 10);
         }
 
-        function sumAmounts(items) {
-          const minorUnits = items.reduce((sum, item) => {
-            const value = Math.round(item.amount * 100);
-            if (!Number.isSafeInteger(value) || !Number.isSafeInteger(sum + value)) {
-              throw new Error("হিসাবের মোট পরিমাণ নিরাপদ সীমা অতিক্রম করেছে।");
-            }
-            return sum + value;
-          }, 0);
-          return minorUnits / 100;
-        }
-
         function isValidISODate(value) {
           if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
           const date = dateFromString(value);
