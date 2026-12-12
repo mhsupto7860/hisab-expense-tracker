@@ -144,7 +144,10 @@ test("exports a valid Excel ZIP and renders print report data", async ({ page },
   await page.evaluate(() => { window.print = () => {}; });
   await page.locator("#exportPdf").click();
   await expect(page.locator("#printReportContent")).toContainText("export check");
-  if (testInfo.project.name === "chromium") {\n    const pdf = await page.pdf({ format: "A4" });\n    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");\n  }
+  if (testInfo.project.name === "chromium") {
+    const pdf = await page.pdf({ format: "A4" });
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  }
 });
 
 test("two tabs preserve concurrent additions and reject stale edits", async ({ context, page }) => {
