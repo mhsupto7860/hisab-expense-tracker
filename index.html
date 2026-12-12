@@ -159,11 +159,16 @@
       .backup-actions { display: grid; gap: 10px; }
       .backup-action { width: 100%; min-height: 66px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid #e9edf1; border-radius: 11px; background: white; color: var(--ink); }
       .backup-action:hover { border-color: #b8e3d3; background: #fbfefc; }
+      .backup-action:disabled { cursor: not-allowed; opacity: .55; background: #f8f9fa; }
+      .backup-action:disabled:hover { border-color: #e9edf1; }
       .backup-action-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; color: var(--green-dark); background: var(--green-soft); border-radius: 10px; }
       .backup-action-icon svg { width: 19px; height: 19px; }
       .backup-action strong { display: block; font-size: 13px; font-weight: 600; }
       .backup-action small { display: block; color: #98a3b0; font-size: 11px; margin-top: 2px; }
       .backup-note { color: #929eac; font-size: 11px; line-height: 1.6; margin: 14px 0 0; }
+      .backup-history { color: #68778b; font-size: 12px; margin-top: 13px; }
+      .storage-warning { margin-top: 8px; padding: 9px 10px; border-radius: 8px; color: #94620f; background: #fff7e6; font-size: 11px; line-height: 1.5; }
+      .storage-warning:empty { display: none; }
       .backup-status { min-height: 0; margin-top: 10px; color: #66758a; font-size: 12px; line-height: 1.5; }
       .backup-status.error { color: #c55359; }
       .backup-status:empty { display: none; }
@@ -353,9 +358,16 @@
             <span class="backup-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></span>
             <span><strong>ব্যাকআপ থেকে ফিরিয়ে আনুন</strong><small>আগে ডাউনলোড করা JSON ফাইল বেছে নিন</small></span>
           </button>
+          <button class="backup-action" id="restoreAutomaticBackup" type="button">
+            <span class="backup-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5"/></svg></span>
+            <span><strong>স্বয়ংক্রিয় ব্যাকআপ থেকে ফিরিয়ে আনুন</strong><small>এই ব্রাউজারে থাকা সর্বশেষ ব্যাকআপ ব্যবহার করুন</small></span>
+          </button>
         </div>
         <input id="backupFile" type="file" accept=".json,application/json" hidden />
         <p class="backup-note">পুনরুদ্ধার করলে বর্তমান লেনদেন ও সেটিংস ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে একটি ব্যাকআপ ডাউনলোড করে রাখুন।</p>
+        <div class="backup-history" id="backupHistory">সর্বশেষ ব্যাকআপ: এখনো নেই</div>
+        <div class="storage-warning" id="storageWarning" role="status" aria-live="polite"></div>
+        <p class="backup-note">স্বয়ংক্রিয় ব্যাকআপ শুধু এই ব্রাউজারের স্থানীয় স্টোরেজে থাকে; কোনো সার্ভারে পাঠানো হয় না।</p>
         <div class="backup-status" id="backupStatus" role="status" aria-live="polite"></div>
         <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelBackup">বন্ধ করুন</button></div>
       </section>
@@ -365,9 +377,12 @@
       (() => {
         const STORAGE_KEY = "hisab-transactions-v1";
         const SETTINGS_KEY = "hisab-settings-v1";
+        const AUTO_BACKUP_KEY = "hisab-auto-backup-v1";
+        const BACKUP_HISTORY_KEY = "hisab-backup-history-v1";
         const BACKUP_APP_ID = "hisab-expense-tracker";
         const BACKUP_VERSION = 1;
         const MAX_BACKUP_FILE_BYTES = 20 * 1024 * 1024;
+        const LOCAL_STORAGE_WARNING_BYTES = 3.5 * 1024 * 1024;
         const DEFAULT_SETTINGS = Object.freeze({ language: "bn", currency: "BDT" });
         const categories = {
           expense: [
@@ -385,15 +400,19 @@
         const numberFormat = new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 2 });
         const dateFormat = new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", year: "numeric" });
         const monthFormat = new Intl.DateTimeFormat("bn-BD", { month: "long", year: "numeric" });
+        const backupDateFormat = new Intl.DateTimeFormat("bn-BD", { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
         const $ = (selector) => document.querySelector(selector);
         const els = {
           balance: $("#balance"), income: $("#incomeTotal"), expense: $("#expenseTotal"),
           list: $("#transactionList"), chart: $("#chart"), form: $("#transactionForm"),
           backdrop: $("#modalBackdrop"), search: $("#search"), filter: $("#filter"),
-          backupBackdrop: $("#backupBackdrop"), backupFile: $("#backupFile"), backupStatus: $("#backupStatus")
+          backupBackdrop: $("#backupBackdrop"), backupFile: $("#backupFile"), backupStatus: $("#backupStatus"),
+          backupHistory: $("#backupHistory"), storageWarning: $("#storageWarning")
         };
         let transactions = loadTransactions();
         let settings = loadSettings();
+        let hasAutomaticBackup = false;
+        let latestBackupInfo = readLatestBackupInfo();
         let selectedType = "expense";
         let editingId = null;
         let toastTimeout;
@@ -427,6 +446,98 @@
             console.error("Could not load saved settings:", error);
             return { ...DEFAULT_SETTINGS };
           }
+        }
+
+        function readLatestBackupInfo() {
+          const candidates = [];
+          try {
+            const history = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || "null");
+            if (history && typeof history.createdAt === "string" && Number.isFinite(Date.parse(history.createdAt))) {
+              candidates.push(history);
+            }
+          } catch (error) {
+            console.error("Could not read backup history:", error);
+          }
+          try {
+            const automaticBackup = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
+            hasAutomaticBackup = Boolean(automaticBackup && automaticBackup.app === BACKUP_APP_ID &&
+              automaticBackup.version === BACKUP_VERSION && Array.isArray(automaticBackup.transactions) &&
+              isValidSettings(automaticBackup.settings) && typeof automaticBackup.exportedAt === "string" &&
+              Number.isFinite(Date.parse(automaticBackup.exportedAt)));
+            if (hasAutomaticBackup) {
+              candidates.push({ createdAt: automaticBackup.exportedAt, source: "automatic" });
+            }
+          } catch (error) {
+            console.error("Could not read automatic backup:", error);
+          }
+          return candidates.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0] || null;
+        }
+
+        function getLocalStorageUsage() {
+          try {
+            let characters = 0;
+            for (let index = 0; index < localStorage.length; index += 1) {
+              const key = localStorage.key(index);
+              if (key !== null) characters += key.length + (localStorage.getItem(key) || "").length;
+            }
+            return characters * 2;
+          } catch (error) {
+            console.error("Could not estimate local storage usage:", error);
+            return null;
+          }
+        }
+
+        function updateBackupInfo() {
+          $("#restoreAutomaticBackup").disabled = !hasAutomaticBackup;
+          if (latestBackupInfo) {
+            const label = latestBackupInfo.source === "manual" ? "ম্যানুয়াল" : "স্বয়ংক্রিয়";
+            els.backupHistory.textContent = `সর্বশেষ ব্যাকআপ: ${backupDateFormat.format(new Date(latestBackupInfo.createdAt))} (${label})`;
+          } else {
+            els.backupHistory.textContent = "সর্বশেষ ব্যাকআপ: এখনো নেই";
+          }
+          const usage = getLocalStorageUsage();
+          const nearLimit = usage !== null && usage >= LOCAL_STORAGE_WARNING_BYTES;
+          els.storageWarning.textContent = nearLimit
+            ? `ব্রাউজারের স্থানীয় স্টোরেজের ব্যবহার প্রায় ${numberFormat.format(usage / 1024)} কেবি। স্টোরেজের সীমা ব্রাউজারভেদে আলাদা—এখনই একটি JSON ব্যাকআপ ডাউনলোড করুন।`
+            : "";
+          return nearLimit;
+        }
+
+        function createBackupData(transactionList = transactions, settingsValue = settings) {
+          return {
+            app: BACKUP_APP_ID,
+            version: BACKUP_VERSION,
+            exportedAt: new Date().toISOString(),
+            settings: { ...settingsValue },
+            transactions: transactionList
+          };
+        }
+
+        function saveBackupHistory(source, createdAt) {
+          try {
+            localStorage.setItem(BACKUP_HISTORY_KEY, JSON.stringify({ source, createdAt }));
+            latestBackupInfo = { source, createdAt };
+            return true;
+          } catch (error) {
+            console.error("Could not save backup history:", error);
+            return false;
+          }
+        }
+
+        function saveAutomaticBackup(transactionList = transactions, settingsValue = settings) {
+          const backup = createBackupData(transactionList, settingsValue);
+          try {
+            localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(backup));
+          } catch (error) {
+            console.error("Could not create automatic backup:", error);
+            updateBackupInfo();
+            return false;
+          }
+          hasAutomaticBackup = true;
+          latestBackupInfo = { source: "automatic", createdAt: backup.exportedAt };
+          saveBackupHistory("automatic", backup.exportedAt);
+          updateBackupInfo();
+          return true;
         }
 
         function validateBackup(value) {
@@ -473,58 +584,88 @@
 
         function openBackupModal() {
           setBackupStatus("");
+          updateBackupInfo();
           els.backupBackdrop.classList.add("open");
           document.body.style.overflow = "hidden";
           $("#exportBackup").focus();
         }
 
         function exportBackup() {
-          const backup = {
-            app: BACKUP_APP_ID,
-            version: BACKUP_VERSION,
-            exportedAt: new Date().toISOString(),
-            settings: { ...settings },
-            transactions
-          };
-          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = `hisab-backup-${localDateString()}.json`;
-          document.body.append(link);
-          link.click();
-          link.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showToast("ব্যাকআপ ফাইল ডাউনলোড হয়েছে");
+          const backup = createBackupData();
+          try {
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `hisab-backup-${localDateString()}.json`;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            const historySaved = saveBackupHistory("manual", backup.exportedAt);
+            const nearLimit = updateBackupInfo();
+            showToast(nearLimit
+              ? "ব্যাকআপ ডাউনলোড হয়েছে। স্টোরেজের সতর্কতা দেখুন।"
+              : historySaved ? "ব্যাকআপ ফাইল ডাউনলোড হয়েছে" : "ফাইল ডাউনলোড হয়েছে, তবে ব্যাকআপের সময় সংরক্ষণ করা যায়নি");
+          } catch (error) {
+            console.error("Could not export backup:", error);
+            setBackupStatus("ব্যাকআপ ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।", true);
+          }
         }
 
         function restoreBackup(backup) {
-          let previousTransactions;
           let previousSettings;
+          let settingsChanged = false;
           try {
-            previousTransactions = localStorage.getItem(STORAGE_KEY);
             previousSettings = localStorage.getItem(SETTINGS_KEY);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.transactions));
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(backup.settings));
+            settingsChanged = true;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.transactions));
           } catch (error) {
             console.error("Could not restore backup:", error);
-            try {
-              if (previousTransactions === null) localStorage.removeItem(STORAGE_KEY);
-              else if (previousTransactions !== undefined) localStorage.setItem(STORAGE_KEY, previousTransactions);
-              if (previousSettings === null) localStorage.removeItem(SETTINGS_KEY);
-              else if (previousSettings !== undefined) localStorage.setItem(SETTINGS_KEY, previousSettings);
-            } catch (rollbackError) {
-              console.error("Could not roll back failed backup restore:", rollbackError);
+            if (settingsChanged) {
+              try {
+                if (previousSettings === null) localStorage.removeItem(SETTINGS_KEY);
+                else localStorage.setItem(SETTINGS_KEY, previousSettings);
+              } catch (rollbackError) {
+                console.error("Could not roll back failed backup restore:", rollbackError);
+              }
             }
-            setBackupStatus("তথ্য সংরক্ষণ করা যায়নি। বর্তমান তথ্য অপরিবর্তিত রাখার চেষ্টা করা হয়েছে। স্টোরেজ খালি করে আবার চেষ্টা করুন।", true);
+            setBackupStatus("তথ্য সংরক্ষণ করা যায়নি। বর্তমান লেনদেন অপরিবর্তিত আছে; স্টোরেজ খালি করে আবার চেষ্টা করুন।", true);
             return false;
           }
           transactions = backup.transactions;
           settings = backup.settings;
           render();
+          const automaticBackupSaved = saveAutomaticBackup();
           closeBackupModal();
-          showToast("ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে");
+          showToast(automaticBackupSaved
+            ? "ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে"
+            : "তথ্য ফিরিয়ে আনা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি করা যায়নি");
           return true;
+        }
+
+        function confirmBackupRestore(backup) {
+          const warning = transactions.length > 0
+            ? `আপনার বর্তমান ${bnDigits.format(transactions.length)}টি লেনদেন এবং সেটিংস প্রতিস্থাপিত হবে।`
+            : "বর্তমান সেটিংস ব্যাকআপের সেটিংস দিয়ে প্রতিস্থাপিত হবে।";
+          const confirmed = window.confirm(
+            `${warning}\n\nব্যাকআপে ${bnDigits.format(backup.transactions.length)}টি লেনদেন আছে।\n\nআপনি কি পুনরুদ্ধার করতে চান?`
+          );
+          if (!confirmed) {
+            setBackupStatus("পুনরুদ্ধার বাতিল হয়েছে। বর্তমান তথ্য অপরিবর্তিত আছে।");
+            return false;
+          }
+          return restoreBackup(backup);
+        }
+
+        function restoreAutomaticBackup() {
+          try {
+            const parsed = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || "null");
+            confirmBackupRestore(validateBackup(parsed));
+          } catch (error) {
+            setBackupStatus(error instanceof Error ? error.message : "স্বয়ংক্রিয় ব্যাকআপ যাচাই করা যায়নি।", true);
+          }
         }
 
         async function importBackup(file) {
@@ -537,18 +678,7 @@
             } catch {
               throw new Error("ফাইলটি পড়া যায়নি। সঠিক JSON ব্যাকআপ বেছে নিন।");
             }
-            const backup = validateBackup(parsed);
-            const warning = transactions.length > 0
-              ? `আপনার বর্তমান ${bnDigits.format(transactions.length)}টি লেনদেন এবং সেটিংস প্রতিস্থাপিত হবে।`
-              : "বর্তমান সেটিংস ব্যাকআপের সেটিংস দিয়ে প্রতিস্থাপিত হবে।";
-            const confirmed = window.confirm(
-              `${warning}\n\nব্যাকআপে ${bnDigits.format(backup.transactions.length)}টি লেনদেন আছে।\n\nআপনি কি পুনরুদ্ধার করতে চান?`
-            );
-            if (!confirmed) {
-              setBackupStatus("পুনরুদ্ধার বাতিল হয়েছে। বর্তমান তথ্য অপরিবর্তিত আছে।");
-              return;
-            }
-            restoreBackup(backup);
+            confirmBackupRestore(validateBackup(parsed));
           } catch (error) {
             setBackupStatus(error instanceof Error ? error.message : "ব্যাকআপ যাচাই করা যায়নি।", true);
           } finally {
@@ -556,15 +686,17 @@
           }
         }
 
-        function saveTransactions() {
+        function saveTransactions(nextTransactions) {
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-            return true;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextTransactions));
           } catch (error) {
             console.error("Could not save transactions:", error);
             showToast("তথ্য সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।");
-            return false;
+            updateBackupInfo();
+            return { saved: false, backupSaved: false, nearLimit: true };
           }
+          const backupSaved = saveAutomaticBackup(nextTransactions);
+          return { saved: true, backupSaved, nearLimit: updateBackupInfo() };
         }
 
         function localDateString(date = new Date()) {
@@ -710,6 +842,7 @@
         });
         $("#exportBackup").addEventListener("click", exportBackup);
         $("#chooseBackup").addEventListener("click", () => els.backupFile.click());
+        $("#restoreAutomaticBackup").addEventListener("click", restoreAutomaticBackup);
         els.backupFile.addEventListener("change", (event) => importBackup(event.target.files[0]));
         $("#closeBackup").addEventListener("click", closeBackupModal);
         $("#cancelBackup").addEventListener("click", closeBackupModal);
@@ -745,15 +878,20 @@
             type: selectedType
           };
           const wasEditing = Boolean(editingId);
-          if (wasEditing) {
-            transactions = transactions.map((item) => item.id === editingId ? transaction : item);
-          } else {
-            transactions.push(transaction);
-          }
-          const saved = saveTransactions();
+          const nextTransactions = wasEditing
+            ? transactions.map((item) => item.id === editingId ? transaction : item)
+            : [...transactions, transaction];
+          const result = saveTransactions(nextTransactions);
+          if (!result.saved) return;
+          transactions = nextTransactions;
           render();
           closeModal();
-          if (saved) showToast(wasEditing ? "লেনদেনের তথ্য পরিবর্তন হয়েছে" : "নতুন লেনদেন যোগ হয়েছে");
+          const successMessage = wasEditing ? "লেনদেনের তথ্য পরিবর্তন হয়েছে" : "নতুন লেনদেন যোগ হয়েছে";
+          showToast(!result.backupSaved
+            ? `${successMessage}, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি`
+            : result.nearLimit
+              ? `${successMessage}। স্টোরেজের সতর্কতা দেখুন`
+              : successMessage);
         });
         els.list.addEventListener("click", (event) => {
           const button = event.target.closest("button[data-action]");
@@ -762,10 +900,16 @@
           if (!transaction) return;
           if (button.dataset.action === "edit") openModal(transaction);
           if (button.dataset.action === "delete" && window.confirm(`“${transaction.title}” লেনদেনটি মুছে ফেলবেন?`)) {
-            transactions = transactions.filter((item) => item.id !== transaction.id);
-            const saved = saveTransactions();
+            const nextTransactions = transactions.filter((item) => item.id !== transaction.id);
+            const result = saveTransactions(nextTransactions);
+            if (!result.saved) return;
+            transactions = nextTransactions;
             render();
-            if (saved) showToast("লেনদেন মুছে ফেলা হয়েছে");
+            showToast(!result.backupSaved
+              ? "লেনদেন মুছে ফেলা হয়েছে, তবে স্বয়ংক্রিয় ব্যাকআপ তৈরি হয়নি"
+              : result.nearLimit
+                ? "লেনদেন মুছে ফেলা হয়েছে। স্টোরেজের সতর্কতা দেখুন"
+                : "লেনদেন মুছে ফেলা হয়েছে");
           }
         });
         els.search.addEventListener("input", renderTransactions);
@@ -780,6 +924,7 @@
             document.querySelectorAll(".nav-link, .mobile-nav a").forEach((item) => item.classList.toggle("active", item.getAttribute("href") === link.getAttribute("href")));
           });
         });
+        updateBackupInfo();
         setType("expense");
         render();
       })();
