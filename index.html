@@ -506,6 +506,7 @@
 
     <script>
       (() => {
+        const DATA_LOCK_NAME = "hisab-expense-tracker-data-v1";
         const STORAGE_KEY = "hisab-transactions-v1";
         const SETTINGS_KEY = "hisab-settings-v1";
         const AUTO_BACKUP_KEY = "hisab-auto-backup-v1";
@@ -550,6 +551,8 @@
         let latestBackupInfo = readLatestBackupInfo();
         let selectedType = "expense";
         let editingId = null;
+        let editingOriginal = null;
+        let settingsSnapshotAtOpen = null;
         let toastTimeout;
 
         function extractStoredTransactions(value) {
@@ -1005,18 +1008,54 @@
           }
         }
 
-        function saveTransactions(nextTransactions) {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextTransactions));
-          } catch (error) {
-            console.error("Could not save transactions:", error);
-            showToast("তথ্য সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ পরীক্ষা করুন।");
-            updateBackupInfo();
-            return { saved: false, backupSaved: false, nearLimit: true };
+        async function withDataLock(task) {
+          if (!navigator.locks || typeof navigator.locks.request !== "function") {
+            throw new Error("একাধিক ট্যাবে নিরাপদে তথ্য সংরক্ষণের জন্য আধুনিক ব্রাউজার প্রয়োজন। ব্রাউজার আপডেট করে আবার চেষ্টা করুন।");
           }
-          transactions = nextTransactions;
-          const backupSaved = saveAutomaticBackup(nextTransactions);
-          return { saved: true, backupSaved, nearLimit: updateBackupInfo() };
+          return navigator.locks.request(DATA_LOCK_NAME, { mode: "exclusive" }, task);
+        }
+
+        function readPrimaryTransactions() {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw === null) return [];
+          const parsed = JSON.parse(raw);
+          const list = extractStoredTransactions(parsed);
+          if (!list) throw new Error("বর্তমান লেনদেনের তথ্য পড়া যাচ্ছে না; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
+          return validateTransactionList(list);
+        }
+
+        function readPrimarySettings() {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          if (raw === null) return { ...DEFAULT_SETTINGS };
+          const parsed = JSON.parse(raw);
+          if (!isValidSettings(parsed)) throw new Error("বর্তমান সেটিংস যাচাই করা যায়নি; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
+          return normalizeSettings(parsed);
+        }
+
+        async function persistTransactions(mutator) {
+          return withDataLock(async () => {
+            const latestTransactions = readPrimaryTransactions();
+            const nextTransactions = validateTransactionList(mutator(latestTransactions));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(nextTransactions));
+            transactions = nextTransactions;
+            const backupSaved = saveAutomaticBackup(nextTransactions);
+            return { saved: true, backupSaved, nearLimit: updateBackupInfo() };
+          });
+        }
+
+        async function persistSettings(nextSettings, expectedSettings) {
+          return withDataLock(async () => {
+            const latestSettings = readPrimarySettings();
+            if (JSON.stringify(latestSettings) !== JSON.stringify(expectedSettings)) {
+              settings = latestSettings;
+              render();
+              throw new Error("অন্য ট্যাব থেকে সেটিংস পরিবর্তন হয়েছে। সর্বশেষ তথ্য দেখানো হয়েছে; আবার চেষ্টা করুন।");
+            }
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+            settings = nextSettings;
+            const backupSaved = saveAutomaticBackup(transactions, settings);
+            return backupSaved;
+          });
         }
 
         function localDateString(date = new Date()) {
@@ -1417,6 +1456,7 @@
         }
 
         function openSettings() {
+          settingsSnapshotAtOpen = JSON.stringify(settings);
           $("#monthlyBudgetInput").value = settings.monthlyBudget || "";
           $("#hideAmountsInput").checked = Boolean(settings.hideAmounts);
           $("#newPinInput").value = "";
@@ -1448,6 +1488,7 @@
 
         function openModal(transaction = null) {
           editingId = transaction ? transaction.id : null;
+          editingOriginal = transaction ? { ...transaction } : null;
           setType(transaction ? transaction.type : "expense");
           $("#modalTitle").textContent = transaction ? "লেনদেন সম্পাদনা" : "নতুন লেনদেন";
           $("#saveButton").textContent = transaction ? "পরিবর্তন সংরক্ষণ" : "লেনদেন যোগ করুন";
@@ -1465,6 +1506,7 @@
           document.body.style.overflow = "";
           els.form.reset();
           editingId = null;
+          editingOriginal = null;
           setType("expense");
         }
 
