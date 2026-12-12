@@ -25,6 +25,7 @@ for (const marker of [
   "(0[1-9]|1[0-2])",
   "কাস্টম রিপোর্টের সঠিক শুরুর ও শেষের তারিখ দিন।",
   "navigator.locks.request(DATA_LOCK_NAME",
+  "async function withConsistentSnapshot(task)",
   "async function persistTransactions(mutator)",
   "async function persistSettings(nextSettings, expectedSettings)",
   "async function restoreBackup(backup, expectedState)",
