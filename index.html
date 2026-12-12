@@ -906,20 +906,26 @@
 
         async function exportBackup() {
           try {
-            await withConsistentSnapshot(async () => {
-            const snapshot = getBackupSnapshot();
-            let transactionList = snapshot.transactions;
-            let sourceSummary = snapshot.sourceSummary;
-            if (snapshot.ignoredRecords && window.confirm(
-              `প্রধান LocalStorage উৎসের বাইরে ${bnDigits.format(snapshot.ignoredRecords)}টি বিকল্প লেনদেন পাওয়া গেছে।\n\nসব বিকল্প উৎস মিলিয়ে ব্যাকআপ করবেন? কোনো তথ্য মুছে ফেলা হবে না।`
-            )) {
-              if (snapshot.recoveryConflicts) {
-                throw new Error("বিকল্প উৎসে একই আইডির ভিন্ন লেনদেন আছে। নিরাপদে একত্র করা যাচ্ছে না; প্রধান উৎসের ব্যাকআপ ডাউনলোড করুন।");
+            const exportData = await withConsistentSnapshot(async () => {
+              const snapshot = getBackupSnapshot();
+              let transactionList = snapshot.transactions;
+              let sourceSummary = snapshot.sourceSummary;
+              if (snapshot.ignoredRecords && window.confirm(
+                `প্রধান LocalStorage উৎসের বাইরে ${bnDigits.format(snapshot.ignoredRecords)}টি বিকল্প লেনদেন পাওয়া গেছে।\n\nসব বিকল্প উৎস মিলিয়ে ব্যাকআপ করবেন? কোনো তথ্য মুছে ফেলা হবে না।`
+              )) {
+                if (snapshot.recoveryConflicts) {
+                  throw new Error("বিকল্প উৎসে একই আইডির ভিন্ন লেনদেন আছে। নিরাপদে একত্র করা যাচ্ছে না; প্রধান উৎসের ব্যাকআপ ডাউনলোড করুন।");
+                }
+                transactionList = snapshot.recoveryTransactions;
+                sourceSummary = `${sourceSummary} + বিকল্প উৎস`;
               }
-              transactionList = snapshot.recoveryTransactions;
-              sourceSummary = `${sourceSummary} + বিকল্প উৎস`;
-            }
-            const backup = createBackupData(transactionList, readBackupSettings());
+              return {
+                backup: createBackupData(transactionList, readBackupSettings()),
+                transactionList,
+                sourceSummary
+              };
+            });
+            const { backup, transactionList, sourceSummary } = exportData;
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
@@ -935,10 +941,9 @@
               ? "ব্যাকআপ ডাউনলোড হয়েছে। স্টোরেজের সতর্কতা দেখুন।"
               : historySaved ? "ব্যাকআপ ফাইল ডাউনলোড হয়েছে" : "ফাইল ডাউনলোড হয়েছে, তবে ব্যাকআপের সময় সংরক্ষণ করা যায়নি");
             setBackupStatus(`${bnDigits.format(transactionList.length)}টি লেনদেন ব্যাকআপ হয়েছে। উৎস: ${sourceSummary}।`);
-            });
           } catch (error) {
             console.error("Could not export backup:", error);
-            setBackupStatus("ব্যাকআপ ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।", true);
+            setBackupStatus(error instanceof Error ? error.message : "ব্যাকআপ ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।", true);
           }
         }
 
