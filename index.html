@@ -906,7 +906,7 @@
 
         async function exportBackup() {
           try {
-            await withDataLock(async () => {
+            await withConsistentSnapshot(async () => {
             const snapshot = getBackupSnapshot();
             let transactionList = snapshot.transactions;
             let sourceSummary = snapshot.sourceSummary;
@@ -1038,6 +1038,25 @@
             throw new Error("একাধিক ট্যাবে নিরাপদে তথ্য সংরক্ষণের জন্য আধুনিক ব্রাউজার প্রয়োজন। ব্রাউজার আপডেট করে আবার চেষ্টা করুন।");
           }
           return navigator.locks.request(DATA_LOCK_NAME, { mode: "exclusive" }, task);
+        }
+
+        async function withConsistentSnapshot(task) {
+          if (navigator.locks && typeof navigator.locks.request === "function") {
+            return navigator.locks.request(DATA_LOCK_NAME, { mode: "shared" }, task);
+          }
+          const before = {
+            transactions: localStorage.getItem(STORAGE_KEY),
+            settings: localStorage.getItem(SETTINGS_KEY)
+          };
+          const result = await task();
+          const after = {
+            transactions: localStorage.getItem(STORAGE_KEY),
+            settings: localStorage.getItem(SETTINGS_KEY)
+          };
+          if (before.transactions !== after.transactions || before.settings !== after.settings) {
+            throw new Error("ব্যাকআপ তৈরির সময় অন্য ট্যাব থেকে তথ্য পরিবর্তিত হয়েছে। আবার চেষ্টা করুন।");
+          }
+          return result;
         }
 
         function readPrimaryTransactions() {
