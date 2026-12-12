@@ -220,6 +220,24 @@ test("two tabs preserve concurrent additions and reject stale edits", async ({ c
   expect(finalRows.find((item) => item.title === "initial record").amount).toBe(88);
 });
 
+test("preserves edits to different records made concurrently in separate tabs", async ({ context, page }) => {
+  const second = await context.newPage();
+  await second.goto("/");
+  await addTransaction(page, { title: "record A", amount: "10.00" });
+  await addTransaction(page, { title: "record B", amount: "20.00" });
+  await page.locator(".transaction-row").filter({ hasText: "record A" }).locator('[data-action="edit"]').click();
+  await page.locator("#amount").fill("11.00");
+  await second.locator(".transaction-row").filter({ hasText: "record B" }).locator('[data-action="edit"]').click();
+  await second.locator("#amount").fill("22.00");
+  await Promise.all([
+    page.locator("#saveButton").click(),
+    second.locator("#saveButton").click()
+  ]);
+  const rows = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
+  expect(rows.find((item) => item.title === "record A").amount).toBe(11);
+  expect(rows.find((item) => item.title === "record B").amount).toBe(22);
+});
+
 test("stale settings and backup restores cannot overwrite another tab", async ({ context, page }) => {
   const second = await context.newPage();
   await second.goto("/");
