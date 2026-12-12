@@ -87,7 +87,7 @@ test("refuses writes when fallback sources contain conflicting transaction IDs",
   await page.reload();
   await page.locator("#addButton").click();
   await page.locator("#title").fill("must not overwrite conflicting recovery");
-  await page.locator("#amount").fill("1.00");
+  await fillAmount(page, "1.00");
   await page.locator("#date").fill("2026-12-12");
   await page.locator("#saveButton").click();
   await expect(page.locator("#toast")).toContainText("একই আইডির ভিন্ন লেনদেন");
@@ -233,12 +233,12 @@ test("two tabs preserve concurrent additions and reject stale edits", async ({ c
 
   await page.locator("#addButton").click();
   await page.locator("#title").fill("tab one addition");
-  await page.locator("#amount").fill("1.11");
+  await fillAmount(page, "1.11");
   await page.locator("#date").fill("2026-12-12");
 
   await second.locator("#addButton").click();
   await second.locator("#title").fill("tab two addition");
-  await second.locator("#amount").fill("2.22");
+  await fillAmount(second, "2.22");
   await second.locator("#date").fill("2026-12-12");
 
   await Promise.all([
@@ -383,7 +383,7 @@ test("refuses to write when cross-tab locking is unavailable", async ({ browser 
   await resetApp(page);
   await page.locator("#addButton").click();
   await page.locator("#title").fill("must not be written");
-  await page.locator("#amount").fill("5.00");
+  await fillAmount(page, "5.00");
   await page.locator("#date").fill("2026-12-12");
   await page.locator("#saveButton").click();
   await expect(page.locator("#toast")).toContainText("আধুনিক ব্রাউজার");
