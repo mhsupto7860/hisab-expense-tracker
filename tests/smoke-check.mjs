@@ -15,9 +15,19 @@ for (const marker of [
   "PBKDF2",
   "AUTO_BACKUP_KEY",
   "Math.round((rawAmount + Number.EPSILON) * 100) / 100",
-  "Recovered settings from the latest automatic backup"
+  "Recovered settings from the latest automatic backup",
+  "Math.round(item.amount * 100)",
+  "Number.isSafeInteger(Math.round(amount * 100))",
+  "Number.isSafeInteger(Math.round(budget * 100))",
+  "function isValidISODate(value)",
+  "(0[1-9]|1[0-2])",
+  "কাস্টম রিপোর্টের সঠিক শুরুর ও শেষের তারিখ দিন।"
 ]) {
   assert.ok(html.includes(marker), "Expected app safeguard or feature: " + marker);
 }
+
+const amountAccumulators = (html.match(/sum \\+ Math\\.round\\(item\\.amount \\* 100\\)/g) || []).length;
+assert.equal(amountAccumulators, 12, "All monetary totals must accumulate integer minor units");
+assert.equal((html.match(/sum \\+ item\\.amount/g) || []).length, 0, "No floating-point amount accumulator should remain");
 
 console.log("Static smoke check passed.");
