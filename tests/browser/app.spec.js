@@ -25,6 +25,34 @@ test.beforeEach(async ({ page }) => {
   await resetApp(page);
 });
 
+test("recovers missing or corrupt settings from a valid automatic backup", async ({ page }) => {
+  const recoveredSettings = {
+    language: "bn",
+    currency: "BDT",
+    monthlyBudget: 500,
+    hideAmounts: true,
+    pinHash: null,
+    pinSalt: null
+  };
+  await page.evaluate((settings) => {
+    localStorage.setItem("hisab-auto-backup-v1", JSON.stringify({
+      app: "hisab-expense-tracker",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings,
+      transactions: []
+    }));
+    localStorage.setItem("hisab-settings-v1", "{broken-json");
+  }, recoveredSettings);
+  await page.reload();
+  await page.locator("#settingsButton").click();
+  await expect(page.locator("#monthlyBudgetInput")).toHaveValue("500");
+  await expect(page.locator("#hideAmountsInput")).toBeChecked();
+  await page.locator("#monthlyBudgetInput").fill("600");
+  await page.locator('#settingsForm button[type="submit"]').click();
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem("hisab-settings-v1") || "null")?.monthlyBudget)).toBe(600);
+});
+
 test("preserves recoverable automatic-backup records when the primary key is absent", async ({ page }) => {
   const legacy = [{
     id: "legacy-auto-backup-record",
