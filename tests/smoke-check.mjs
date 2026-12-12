@@ -26,6 +26,7 @@ for (const marker of [
   "কাস্টম রিপোর্টের সঠিক শুরুর ও শেষের তারিখ দিন।",
   "navigator.locks.request(DATA_LOCK_NAME",
   "async function withConsistentSnapshot(task)",
+  "A present primary key, including an intentionally empty array, is authoritative.",
   "async function persistTransactions(mutator)",
   "async function persistSettings(nextSettings, expectedSettings)",
   "async function restoreBackup(backup, expectedState)",
