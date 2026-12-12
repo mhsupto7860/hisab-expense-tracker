@@ -1075,7 +1075,11 @@
             throw new Error("বর্তমান লেনদেনের তথ্য যাচাই করা যাচ্ছে না; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
           }
           const applicable = applicableTransactionSources(sources);
-          return mergeTransactionSources(applicable.filter((source) => source.transactions.length)).transactions;
+          const merged = mergeTransactionSources(applicable.filter((source) => source.transactions.length));
+          if (merged.conflicts) {
+            throw new Error("বিকল্প ব্যাকআপ উৎসে একই আইডির ভিন্ন লেনদেন আছে। আগে ব্যাকআপ পরীক্ষা করে দ্বন্দ্ব মেটান; নতুন করে সংরক্ষণ বন্ধ রাখা হয়েছে।");
+          }
+          return merged.transactions;
         }
 
         function readPrimarySettings() {
