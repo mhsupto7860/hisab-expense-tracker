@@ -37,6 +37,7 @@
       .nav-label { padding: 0 12px; color: #a1aab8; font: 10px "DM Sans", sans-serif; letter-spacing: 1.3px; margin-bottom: 12px; }
       .nav { display: grid; gap: 5px; }
       .nav-link { height: 45px; padding: 0 13px; display: flex; align-items: center; gap: 12px; border-radius: 10px; text-decoration: none; color: #7c8798; font-weight: 500; transition: .18s ease; }
+      .nav button.nav-link { width: 100%; border: 0; background: transparent; text-align: left; }
       .nav-link svg { width: 19px; height: 19px; stroke-width: 1.8; }
       .nav-link:hover, .nav-link.active { background: #eaf7f2; color: var(--green-dark); }
       .sidebar-bottom { margin-top: auto; }
@@ -154,6 +155,18 @@
       .secondary-btn { min-height: 40px; padding: 0 15px; border: 1px solid #e7eaf0; background: white; color: #778396; border-radius: 9px; font-size: 13px; }
       .secondary-btn:hover { background: #f8f9fa; }
       .modal-actions .primary-btn { min-height: 40px; }
+      .backup-intro { color: #8793a2; font-size: 13px; line-height: 1.65; margin: -7px 0 17px; }
+      .backup-actions { display: grid; gap: 10px; }
+      .backup-action { width: 100%; min-height: 66px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid #e9edf1; border-radius: 11px; background: white; color: var(--ink); }
+      .backup-action:hover { border-color: #b8e3d3; background: #fbfefc; }
+      .backup-action-icon { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; color: var(--green-dark); background: var(--green-soft); border-radius: 10px; }
+      .backup-action-icon svg { width: 19px; height: 19px; }
+      .backup-action strong { display: block; font-size: 13px; font-weight: 600; }
+      .backup-action small { display: block; color: #98a3b0; font-size: 11px; margin-top: 2px; }
+      .backup-note { color: #929eac; font-size: 11px; line-height: 1.6; margin: 14px 0 0; }
+      .backup-status { min-height: 0; margin-top: 10px; color: #66758a; font-size: 12px; line-height: 1.5; }
+      .backup-status.error { color: #c55359; }
+      .backup-status:empty { display: none; }
       .mobile-nav { display: none; }
 
       @media (max-width: 1050px) {
@@ -235,6 +248,7 @@
           <a class="nav-link active" href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>ড্যাশবোর্ড</a>
           <a class="nav-link" href="#transactions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>লেনদেন</a>
           <a class="nav-link" href="#reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-5 3 2 6-7"/></svg>মাসিক রিপোর্ট</a>
+          <button class="nav-link" type="button" id="backupButton"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg>ব্যাকআপ ও পুনরুদ্ধার</button>
         </nav>
         <div class="sidebar-bottom">
           <div class="tip-card"><div class="tip-icon">✦</div><div class="tip-title">ছোট অভ্যাস, বড় সঞ্চয়</div><div class="tip-copy">প্রতিদিনের খরচ লিখে রাখুন। মাস শেষে নিজের খরচের ধরন বুঝতে পারবেন।</div></div>
@@ -303,6 +317,7 @@
       <a class="active" href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>হোম</a>
       <a href="#transactions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>লেনদেন</a>
       <a href="#reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-5 3 2 6-7"/></svg>রিপোর্ট</a>
+      <a href="#backup" id="mobileBackupButton"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg>ব্যাকআপ</a>
     </nav>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -322,9 +337,38 @@
       </section>
     </div>
 
+    <div class="modal-backdrop" id="backupBackdrop" role="presentation">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+        <div class="modal-head">
+          <div><h2 id="backupTitle">ব্যাকআপ ও পুনরুদ্ধার</h2><p>আপনার তথ্য নিজের কাছে নিরাপদে রাখুন</p></div>
+          <button class="close-btn" id="closeBackup" aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <p class="backup-intro">ব্যাকআপ ফাইলে আপনার সব লেনদেন ও অ্যাপের সেটিংস থাকবে। ফাইলটি আপনার ডিভাইসে ডাউনলোড হবে।</p>
+        <div class="backup-actions">
+          <button class="backup-action" id="exportBackup" type="button">
+            <span class="backup-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 14v6h14v-6"/></svg></span>
+            <span><strong>ব্যাকআপ ডাউনলোড</strong><small>সব তথ্য JSON ফাইলে সংরক্ষণ করুন</small></span>
+          </button>
+          <button class="backup-action" id="chooseBackup" type="button">
+            <span class="backup-action-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></span>
+            <span><strong>ব্যাকআপ থেকে ফিরিয়ে আনুন</strong><small>আগে ডাউনলোড করা JSON ফাইল বেছে নিন</small></span>
+          </button>
+        </div>
+        <input id="backupFile" type="file" accept=".json,application/json" hidden />
+        <p class="backup-note">পুনরুদ্ধার করলে বর্তমান লেনদেন ও সেটিংস ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপিত হবে। আগে একটি ব্যাকআপ ডাউনলোড করে রাখুন।</p>
+        <div class="backup-status" id="backupStatus" role="status" aria-live="polite"></div>
+        <div class="modal-actions"><button type="button" class="secondary-btn" id="cancelBackup">বন্ধ করুন</button></div>
+      </section>
+    </div>
+
     <script>
       (() => {
         const STORAGE_KEY = "hisab-transactions-v1";
+        const SETTINGS_KEY = "hisab-settings-v1";
+        const BACKUP_APP_ID = "hisab-expense-tracker";
+        const BACKUP_VERSION = 1;
+        const MAX_BACKUP_FILE_BYTES = 20 * 1024 * 1024;
+        const DEFAULT_SETTINGS = Object.freeze({ language: "bn", currency: "BDT" });
         const categories = {
           expense: [
             ["food", "খাবার ও বাজার", "🍜"], ["transport", "যাতায়াত", "🚌"],
@@ -345,9 +389,11 @@
         const els = {
           balance: $("#balance"), income: $("#incomeTotal"), expense: $("#expenseTotal"),
           list: $("#transactionList"), chart: $("#chart"), form: $("#transactionForm"),
-          backdrop: $("#modalBackdrop"), search: $("#search"), filter: $("#filter")
+          backdrop: $("#modalBackdrop"), search: $("#search"), filter: $("#filter"),
+          backupBackdrop: $("#backupBackdrop"), backupFile: $("#backupFile"), backupStatus: $("#backupStatus")
         };
         let transactions = loadTransactions();
+        let settings = loadSettings();
         let selectedType = "expense";
         let editingId = null;
         let toastTimeout;
@@ -363,6 +409,150 @@
           } catch (error) {
             console.error("Could not load saved transactions:", error);
             return [];
+          }
+        }
+
+        function isValidSettings(value) {
+          return value && typeof value === "object" && !Array.isArray(value) &&
+            value.language === "bn" && value.currency === "BDT";
+        }
+
+        function loadSettings() {
+          try {
+            const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+            if (value === null) return { ...DEFAULT_SETTINGS };
+            if (!isValidSettings(value)) throw new Error("Saved settings are invalid");
+            return value;
+          } catch (error) {
+            console.error("Could not load saved settings:", error);
+            return { ...DEFAULT_SETTINGS };
+          }
+        }
+
+        function validateBackup(value) {
+          if (!value || typeof value !== "object" || Array.isArray(value) ||
+              value.app !== BACKUP_APP_ID || value.version !== BACKUP_VERSION) {
+            throw new Error("এই ফাইলটি হিসাব অ্যাপের সমর্থিত ব্যাকআপ নয়।");
+          }
+          if (typeof value.exportedAt !== "string" || Number.isNaN(Date.parse(value.exportedAt))) {
+            throw new Error("ব্যাকআপ ফাইলে তৈরির তারিখ সঠিক নয়।");
+          }
+          if (!Array.isArray(value.transactions) || !isValidSettings(value.settings)) {
+            throw new Error("ব্যাকআপে লেনদেন বা সেটিংসের তথ্য সঠিক নয়।");
+          }
+          const ids = new Set();
+          const validTransactions = value.transactions.map((item) => {
+            if (!item || typeof item !== "object" || Array.isArray(item) ||
+                typeof item.id !== "string" || !item.id.trim() || item.id.length > 128 ||
+                ids.has(item.id) ||
+                (item.type !== "income" && item.type !== "expense") ||
+                typeof item.title !== "string" || !item.title.trim() || item.title.length > 60 ||
+                !Number.isFinite(item.amount) || item.amount <= 0 ||
+                typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) ||
+                Number.isNaN(dateFromString(item.date).getTime()) || localDateString(dateFromString(item.date)) !== item.date ||
+                !categories[item.type].some(([category]) => category === item.category)) {
+              throw new Error("ব্যাকআপে একটি বা একাধিক লেনদেনের তথ্য সঠিক নয়।");
+            }
+            ids.add(item.id);
+            return { ...item };
+          });
+          return { transactions: validTransactions, settings: { ...value.settings } };
+        }
+
+        function setBackupStatus(message, isError = false) {
+          els.backupStatus.textContent = message;
+          els.backupStatus.classList.toggle("error", isError);
+        }
+
+        function closeBackupModal() {
+          els.backupBackdrop.classList.remove("open");
+          document.body.style.overflow = "";
+          els.backupFile.value = "";
+          setBackupStatus("");
+        }
+
+        function openBackupModal() {
+          setBackupStatus("");
+          els.backupBackdrop.classList.add("open");
+          document.body.style.overflow = "hidden";
+          $("#exportBackup").focus();
+        }
+
+        function exportBackup() {
+          const backup = {
+            app: BACKUP_APP_ID,
+            version: BACKUP_VERSION,
+            exportedAt: new Date().toISOString(),
+            settings: { ...settings },
+            transactions
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `hisab-backup-${localDateString()}.json`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast("ব্যাকআপ ফাইল ডাউনলোড হয়েছে");
+        }
+
+        function restoreBackup(backup) {
+          let previousTransactions;
+          let previousSettings;
+          try {
+            previousTransactions = localStorage.getItem(STORAGE_KEY);
+            previousSettings = localStorage.getItem(SETTINGS_KEY);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.transactions));
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(backup.settings));
+          } catch (error) {
+            console.error("Could not restore backup:", error);
+            try {
+              if (previousTransactions === null) localStorage.removeItem(STORAGE_KEY);
+              else if (previousTransactions !== undefined) localStorage.setItem(STORAGE_KEY, previousTransactions);
+              if (previousSettings === null) localStorage.removeItem(SETTINGS_KEY);
+              else if (previousSettings !== undefined) localStorage.setItem(SETTINGS_KEY, previousSettings);
+            } catch (rollbackError) {
+              console.error("Could not roll back failed backup restore:", rollbackError);
+            }
+            setBackupStatus("তথ্য সংরক্ষণ করা যায়নি। বর্তমান তথ্য অপরিবর্তিত রাখার চেষ্টা করা হয়েছে। স্টোরেজ খালি করে আবার চেষ্টা করুন।", true);
+            return false;
+          }
+          transactions = backup.transactions;
+          settings = backup.settings;
+          render();
+          closeBackupModal();
+          showToast("ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে");
+          return true;
+        }
+
+        async function importBackup(file) {
+          if (!file) return;
+          try {
+            if (file.size > MAX_BACKUP_FILE_BYTES) throw new Error("ব্যাকআপ ফাইল ২০ মেগাবাইটের চেয়ে ছোট হতে হবে।");
+            let parsed;
+            try {
+              parsed = JSON.parse(await file.text());
+            } catch {
+              throw new Error("ফাইলটি পড়া যায়নি। সঠিক JSON ব্যাকআপ বেছে নিন।");
+            }
+            const backup = validateBackup(parsed);
+            const warning = transactions.length > 0
+              ? `আপনার বর্তমান ${bnDigits.format(transactions.length)}টি লেনদেন এবং সেটিংস প্রতিস্থাপিত হবে।`
+              : "বর্তমান সেটিংস ব্যাকআপের সেটিংস দিয়ে প্রতিস্থাপিত হবে।";
+            const confirmed = window.confirm(
+              `${warning}\n\nব্যাকআপে ${bnDigits.format(backup.transactions.length)}টি লেনদেন আছে।\n\nআপনি কি পুনরুদ্ধার করতে চান?`
+            );
+            if (!confirmed) {
+              setBackupStatus("পুনরুদ্ধার বাতিল হয়েছে। বর্তমান তথ্য অপরিবর্তিত আছে।");
+              return;
+            }
+            restoreBackup(backup);
+          } catch (error) {
+            setBackupStatus(error instanceof Error ? error.message : "ব্যাকআপ যাচাই করা যায়নি।", true);
+          } finally {
+            els.backupFile.value = "";
           }
         }
 
@@ -513,6 +703,19 @@
         }
 
         $("#addButton").addEventListener("click", () => openModal());
+        $("#backupButton").addEventListener("click", openBackupModal);
+        $("#mobileBackupButton").addEventListener("click", (event) => {
+          event.preventDefault();
+          openBackupModal();
+        });
+        $("#exportBackup").addEventListener("click", exportBackup);
+        $("#chooseBackup").addEventListener("click", () => els.backupFile.click());
+        els.backupFile.addEventListener("change", (event) => importBackup(event.target.files[0]));
+        $("#closeBackup").addEventListener("click", closeBackupModal);
+        $("#cancelBackup").addEventListener("click", closeBackupModal);
+        els.backupBackdrop.addEventListener("click", (event) => {
+          if (event.target === els.backupBackdrop) closeBackupModal();
+        });
         $("#closeModal").addEventListener("click", closeModal);
         $("#cancelModal").addEventListener("click", closeModal);
         els.backdrop.addEventListener("click", (event) => {
@@ -520,6 +723,7 @@
         });
         document.addEventListener("keydown", (event) => {
           if (event.key === "Escape" && els.backdrop.classList.contains("open")) closeModal();
+          if (event.key === "Escape" && els.backupBackdrop.classList.contains("open")) closeBackupModal();
         });
         document.querySelectorAll(".type-option").forEach((button) => button.addEventListener("click", () => setType(button.dataset.type)));
         els.form.addEventListener("submit", (event) => {
@@ -572,6 +776,7 @@
         $("#today").textContent = new Intl.DateTimeFormat("bn-BD", { weekday: "short", day: "numeric", month: "short" }).format(new Date());
         document.querySelectorAll(".nav-link, .mobile-nav a").forEach((link) => {
           link.addEventListener("click", () => {
+            if (!link.getAttribute("href")) return;
             document.querySelectorAll(".nav-link, .mobile-nav a").forEach((item) => item.classList.toggle("active", item.getAttribute("href") === link.getAttribute("href")));
           });
         });
