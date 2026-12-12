@@ -99,6 +99,19 @@ test("adds income and expenses with exact paisa totals", async ({ page }) => {
   expect(totals.balance).toContain("০.১");
 });
 
+test("restores the latest automatic backup after primary records are cleared", async ({ page }) => {
+  await addTransaction(page, { title: "automatic recovery record", amount: "42.42" });
+  const expected = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY);
+  await page.evaluate((key) => localStorage.setItem(key, "[]"), STORAGE_KEY);
+  await page.reload();
+  await expect(page.locator("#transactionList")).not.toContainText("automatic recovery record");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("#backupButton").click();
+  await page.locator("#restoreAutomaticBackup").click();
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "[]"), STORAGE_KEY), { timeout: 15_000 }).toEqual(expected);
+  await expect(page.locator("#toast")).toContainText("ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে");
+});
+
 test("exports a valid JSON backup and restores it without data loss", async ({ page }) => {
   await addTransaction(page, { title: "backup round trip", amount: "1234.56" });
   const expected = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
