@@ -50,7 +50,10 @@ test("recovers missing or corrupt settings from a valid automatic backup", async
   await expect(page.locator("#hideAmountsInput")).toBeChecked();
   await page.locator("#monthlyBudgetInput").fill("600");
   await page.locator('#settingsForm button[type="submit"]').click();
-  await expect.poll(async () => page.evaluate(() => {\n    try { return JSON.parse(localStorage.getItem("hisab-settings-v1") || "null")?.monthlyBudget ?? null; }\n    catch { return null; }\n  }), { timeout: 15_000 }).toBe(600);
+  await expect.poll(async () => page.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem("hisab-settings-v1") || "null")?.monthlyBudget ?? null; }
+    catch { return null; }
+  }), { timeout: 15_000 }).toBe(600);
 });
 
 test("preserves recoverable automatic-backup records when the primary key is absent", async ({ page }) => {
