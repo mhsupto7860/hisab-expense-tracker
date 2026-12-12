@@ -27,6 +27,7 @@ for (const marker of [
   "navigator.locks.request(DATA_LOCK_NAME",
   "async function withConsistentSnapshot(task)",
   "A present primary key, including an intentionally empty array, is authoritative.",
+  "if (merged.conflicts)",
   "async function persistTransactions(mutator)",
   "async function persistSettings(nextSettings, expectedSettings)",
   "async function restoreBackup(backup, expectedState)",
