@@ -125,7 +125,7 @@ test("exports a valid JSON backup and restores it without data loss", async ({ p
   await expect(page.locator("#toast")).toContainText("ব্যাকআপ থেকে তথ্য ফিরিয়ে আনা হয়েছে");
 });
 
-test("exports a valid Excel ZIP and renders print report data", async ({ page }) => {
+test("exports a valid Excel ZIP and renders print report data", async ({ page }, testInfo) => {
   await addTransaction(page, { title: "export check", amount: "45.67" });
   await page.locator("#reportPeriod").selectOption("custom");
   await page.locator("#reportStart").fill("2026-12-12");
@@ -144,8 +144,7 @@ test("exports a valid Excel ZIP and renders print report data", async ({ page })
   await page.evaluate(() => { window.print = () => {}; });
   await page.locator("#exportPdf").click();
   await expect(page.locator("#printReportContent")).toContainText("export check");
-  const pdf = await page.pdf({ format: "A4" });
-  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  if (testInfo.project.name === "chromium") {\n    const pdf = await page.pdf({ format: "A4" });\n    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");\n  }
 });
 
 test("two tabs preserve concurrent additions and reject stale edits", async ({ context, page }) => {
