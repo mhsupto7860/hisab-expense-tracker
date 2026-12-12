@@ -76,12 +76,18 @@ test("exports a valid Excel ZIP and renders print report data", async ({ page })
   await page.locator("#exportExcel").click();
   const excel = await excelDownload;
   const fs = await import("node:fs/promises");
-  const bytes = await fs.readFile(await excel.path());
+  const { execFileSync } = await import("node:child_process");
+  const excelPath = await excel.path();
+  const bytes = await fs.readFile(excelPath);
   expect(bytes.subarray(0, 4).toString("hex")).toBe("504b0304");
+  expect(execFileSync("unzip", ["-t", excelPath], { encoding: "utf8" })).toContain("No errors detected");
+  expect(execFileSync("unzip", ["-p", excelPath, "xl/worksheets/sheet1.xml"], { encoding: "utf8" })).toContain("export check");
 
   await page.evaluate(() => { window.print = () => {}; });
   await page.locator("#exportPdf").click();
   await expect(page.locator("#printReportContent")).toContainText("export check");
+  const pdf = await page.pdf({ format: "A4" });
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 });
 
 test("two tabs preserve concurrent additions and reject stale edits", async ({ context, page }) => {
