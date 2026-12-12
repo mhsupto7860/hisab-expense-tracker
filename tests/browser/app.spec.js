@@ -69,6 +69,9 @@ test("exports a valid JSON backup and restores it without data loss", async ({ p
 
 test("exports a valid Excel ZIP and renders print report data", async ({ page }) => {
   await addTransaction(page, { title: "export check", amount: "45.67" });
+  await page.locator("#reportPeriod").selectOption("custom");
+  await page.locator("#reportStart").fill("2026-12-12");
+  await page.locator("#reportEnd").fill("2026-12-12");
   const excelDownload = page.waitForEvent("download");
   await page.locator("#exportExcel").click();
   const excel = await excelDownload;
