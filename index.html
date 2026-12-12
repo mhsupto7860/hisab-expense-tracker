@@ -896,8 +896,9 @@
           $("#exportBackup").focus();
         }
 
-        function exportBackup() {
+        async function exportBackup() {
           try {
+            await withDataLock(async () => {
             const snapshot = getBackupSnapshot();
             let transactionList = snapshot.transactions;
             let sourceSummary = snapshot.sourceSummary;
@@ -926,6 +927,7 @@
               ? "ব্যাকআপ ডাউনলোড হয়েছে। স্টোরেজের সতর্কতা দেখুন।"
               : historySaved ? "ব্যাকআপ ফাইল ডাউনলোড হয়েছে" : "ফাইল ডাউনলোড হয়েছে, তবে ব্যাকআপের সময় সংরক্ষণ করা যায়নি");
             setBackupStatus(`${bnDigits.format(transactionList.length)}টি লেনদেন ব্যাকআপ হয়েছে। উৎস: ${sourceSummary}।`);
+            });
           } catch (error) {
             console.error("Could not export backup:", error);
             setBackupStatus("ব্যাকআপ ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।", true);
