@@ -129,6 +129,7 @@ test("stale settings and backup restores cannot overwrite another tab", async ({
   await page.locator('#settingsForm button[type="submit"]').click();
   await expect(page.locator("#toast")).toContainText("অন্য ট্যাব থেকে সেটিংস");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("hisab-settings-v1")).monthlyBudget)).toBe(200);
+  await page.locator("#cancelSettings").click();
 
   await addTransaction(page, { title: "restore conflict record", amount: "12.00" });
   await page.locator("#backupButton").click();
