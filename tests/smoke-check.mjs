@@ -17,7 +17,7 @@ for (const marker of [
   "Math.round((rawAmount + Number.EPSILON) * 100) / 100",
   "Recovered settings from the latest automatic backup"
 ]) {
-  assert.ok(html.includes(marker), \`Expected app safeguard or feature: \${marker}\`);
+  assert.ok(html.includes(marker), "Expected app safeguard or feature: " + marker);
 }
 
 console.log("Static smoke check passed.");
