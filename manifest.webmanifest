@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "হিসাব — আপনার টাকার গল্প",
+  "short_name": "হিসাব",
+  "description": "বাংলা ভাষায় আয়-ব্যয়ের হিসাব, রিপোর্ট ও ব্যাকআপ।",
+  "lang": "bn",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f7fb",
+  "theme_color": "#0b6b58",
+  "categories": ["finance", "utilities"],
+  "icons": [
+    {
+      "src": "assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
