@@ -9,7 +9,10 @@
 **A Bengali-first · offline-friendly · privacy-conscious personal finance tracker**
 
 [![Live App](https://img.shields.io/badge/🌐_Open-Live_App-0F766E?style=for-the-badge)](https://mhsupto7860.github.io/hisab-expense-tracker/)
+[![Quality Checks](https://github.com/mhsupto7860/hisab-expense-tracker/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/mhsupto7860/hisab-expense-tracker/actions/workflows/quality.yml)
+[![Pages Deployment](https://github.com/mhsupto7860/hisab-expense-tracker/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/mhsupto7860/hisab-expense-tracker/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg?style=flat-square)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/mhsupto7860/hisab-expense-tracker?style=flat-square&logo=github)](https://github.com/mhsupto7860/hisab-expense-tracker/stargazers)
 [![Made for Bangladesh](https://img.shields.io/badge/Made_for-Bangladesh-006A4E?style=flat-square)](#)
 
 [**Open the app**](https://mhsupto7860.github.io/hisab-expense-tracker/) · [Report a bug](https://github.com/mhsupto7860/hisab-expense-tracker/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/mhsupto7860/hisab-expense-tracker/issues/new?template=feature_request.yml)
@@ -17,6 +20,18 @@
 </div>
 
 ---
+
+## Contents
+
+- [Overview](#overview)
+- [Features](#what-you-can-do)
+- [Get started](#get-started)
+- [Development](#development)
+- [Privacy and backups](#your-data-your-responsibility)
+- [Project principles](#project-principles)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Overview
 
