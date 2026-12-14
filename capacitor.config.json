@@ -1,0 +1,11 @@
+{
+  "appId": "com.mhsupto7860.hisab",
+  "appName": "হিসাব",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

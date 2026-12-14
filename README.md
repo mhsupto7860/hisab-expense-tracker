@@ -154,3 +154,19 @@ If Hisab is useful to you, consider giving the repository a ⭐ on GitHub.
 [Back to top](#হিসাব--hisab)
 
 </div>
+
+## Android app (APK)
+
+Hisab can also be packaged as an installable Android app with Capacitor. The Android wrapper loads the same local-first app bundle; it does not add accounts, cloud sync, or server-side storage. App data is stored separately from the browser version, so export a JSON backup in the browser and restore it inside the Android app when moving existing records.
+
+**Requirements:** Node.js 24, Java 21, Android SDK (API 26+ device support; the build workflow uses Android SDK 36).
+
+```bash
+npm install
+npm run android:add
+npm run android:build
+```
+
+The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`. To build a fresh APK in GitHub Actions, open **Actions → Android APK → Run workflow**. Successful builds upload an artifact named `hisab-android-debug-apk` for 30 days.
+
+The CI artifact is a **debug-signed APK for testing and direct installation**, not a Play Store release. A production release needs a separately managed signing key and a signed release build. Do not commit keystore files or passwords.

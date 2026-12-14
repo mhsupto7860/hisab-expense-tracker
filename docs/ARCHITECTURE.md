@@ -36,3 +36,9 @@ LocalStorage is readable and modifiable by anyone with access to the browser pro
 - Static smoke checks catch basic source/configuration regressions.
 - Playwright tests exercise key user flows across Chromium, Firefox, and WebKit in CI.
 - Manual testing remains necessary for physical devices, browser-specific storage behavior, assistive technology, and real-world print/export workflows.
+
+## Android packaging
+
+The optional Android wrapper uses Capacitor 9.2.0 and packages the same `index.html` plus static assets into `www/`. The `www/` and `android/` directories are generated and intentionally ignored by Git; run `npm run android:add` once to scaffold the native project, then `npm run android:build` to sync and build a debug APK. GitHub Actions also creates the native project from a clean checkout and uploads the debug APK as a workflow artifact.
+
+Android WebView storage is separate from Chrome/browser LocalStorage. Users must export a JSON backup from the browser and import it into the Android app to migrate existing records. The debug artifact is for testing; production distribution requires a protected release-signing key and a signed release build.

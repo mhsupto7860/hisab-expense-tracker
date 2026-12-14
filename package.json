@@ -5,9 +5,18 @@
   "description": "Offline-first Bengali personal finance tracker",
   "scripts": {
     "test": "playwright test",
-    "test:browser": "playwright test --project=chromium"
+    "test:browser": "playwright test --project=chromium",
+    "android:prepare": "node scripts/prepare-capacitor.mjs",
+    "android:add": "npm run android:prepare && cap add android",
+    "android:sync": "npm run android:prepare && cap sync android",
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "@playwright/test": "1.56.1"
   }
 }
