@@ -49,7 +49,9 @@ It is a static web app. Your records stay in the browser profile where you use i
 | Backup & restore | Export and restore validated JSON backups |
 | Recovery support | Use supported automatic-backup recovery and storage warnings |
 | Privacy display | Optional PIN screen lock and hidden-amount view |
-| Local-first use | Work offline-friendly after the app has loaded, subject to browser behavior |
+| Installable PWA | Install Hisab from supported browsers and launch it in a standalone window |
+| Offline app shell | Cache the app shell for repeat launches without a network connection |
+| Local-first use | Keep transactions in browser LocalStorage; no account or remote database |
 | Bengali & BDT | Bengali-first experience with Bangladeshi taka formatting |
 
 ## Get started
@@ -62,7 +64,9 @@ It is a static web app. Your records stay in the browser profile where you use i
 
 </div>
 
-Open the app in a modern browser: **[mhsupto7860.github.io/hisab-expense-tracker](https://mhsupto7860.github.io/hisab-expense-tracker/)**
+Open the app in a modern browser: **[mhsupto7860.github.io/hisab-expense-tracker](https://mhsupto7860.github.io/hisab-expense-tracker/)**. On supported browsers, choose **অ্যাপ ইনস্টল** when it appears, or use the browser menu to install/add the app to your home screen.
+
+The web app caches its application shell after the first successful online load. Your transaction data remains in LocalStorage and is not part of the service-worker cache. Offline availability depends on the browser retaining its site storage; it is not a substitute for JSON backups.
 
 ### Run from source
 
