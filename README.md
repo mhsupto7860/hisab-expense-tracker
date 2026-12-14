@@ -1,40 +1,93 @@
-# হিসাব — আপনার টাকার গল্প
+# হিসাব (Hisab) — Personal Finance Tracker
 
-A Bengali-first, offline-first personal income and expense tracker. The app is a static website and stores its records in the browser.
+A Bengali-first, offline-first personal income and expense tracker built as a lightweight static web app. Track everyday money, review spending patterns, and keep portable backups — without creating an account.
 
-## Run locally
+**Live app:** https://mhsupto7860.github.io/hisab-expense-tracker/
 
-Serve the folder from localhost or GitHub Pages (HTTPS) in a current browser. Cross-tab-safe writes use the Web Locks API; browsers without it will refuse data mutations rather than silently risk overwriting another tab. Opening the file directly with `file://` is not recommended.
+> **Important:** Hisab currently stores data in the browser's LocalStorage. It does not provide accounts, cloud sync, cross-device synchronization, or encryption. Read [Security & Privacy](SECURITY.md) before storing sensitive financial information.
 
-## Current features
+## Highlights
 
-- Income and expense entries with categories
-- Dashboard, monthly/yearly/custom reports and category summaries
-- Excel export and printable PDF workflow
-- JSON backup export and validated restore
-- Local automatic backup and storage usage warning
-- Optional PIN screen lock and hidden amounts
-- Bengali interface and BDT formatting
+- Record income and expenses with categories.
+- Review dashboard summaries and monthly, yearly, and custom-period reports.
+- Export spreadsheet-compatible data and use the browser's print-to-PDF workflow.
+- Export and restore validated JSON backups.
+- Recover from supported automatic-backup scenarios and monitor browser storage usage.
+- Optional PIN screen lock and amount-hiding privacy display.
+- Bengali-first interface with Bangladeshi taka (BDT) formatting.
+- Offline-friendly after the app has loaded, subject to browser storage and cache behavior.
 
-## Data, privacy and backup
+## Quick start
 
-- Transaction and settings data are stored in the current browser's LocalStorage.
-- The app does not currently sync data to a server or across devices.
-- The PIN is a screen lock only. It does **not** encrypt LocalStorage data.
-- JSON backup files are not encrypted. Store exported backups somewhere private.
-- The automatic backup is stored in the same browser storage area as the primary data. It is not a substitute for an external backup.
-- Export a JSON backup regularly and keep a copy on a separate trusted device or storage location.
+### Use the hosted app
 
-## Quality checks
+Open the [live app](https://mhsupto7860.github.io/hisab-expense-tracker/) in a modern browser.
 
-Pull requests and pushes run the static smoke check plus Playwright end-to-end tests in Chromium, Firefox and WebKit through `.github/workflows/quality.yml`. Tests cover decimal totals, automatic-backup recovery, JSON export/import, Excel ZIP integrity, Chromium PDF generation, invalid backup rejection, multi-tab additions and stale edit/settings/restore conflicts, unsupported-lock behavior, responsive overflow and keyboard focus trapping. Run locally with `npm install`, `npx playwright install chromium firefox webkit`, then `npm test`. CI uploads the Playwright report on completion.
+### Run locally
 
-## Deployment
+This is a static app; no backend or build step is required.
 
-GitHub Pages deployment is configured in `.github/workflows/pages.yml`. The production deployment workflow is intended for the `main` branch and manual dispatch. Feature branches should be reviewed and tested before merging.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/mhsupto7860/hisab-expense-tracker.git
+   cd hisab-expense-tracker
+   ```
+2. Serve the project directory over localhost using any static file server.
+3. Open the local URL in a current browser.
 
-## Development principles
+Using localhost or HTTPS is recommended. Opening `index.html` directly with `file://` is not supported as a reliable development setup.
 
-- Preserve existing LocalStorage keys and backup compatibility unless a migration is explicitly implemented.
-- Never overwrite user data during a migration without a validated recovery path.
-- Keep changes on feature branches and review the resulting pull request before merging.
+## Development and tests
+
+Requirements: Node.js and npm. Browser tests use Playwright.
+
+```bash
+npm install
+npx playwright install chromium firefox webkit
+npm test
+```
+
+Run only the Chromium project:
+
+```bash
+npm run test:browser
+```
+
+The GitHub Actions quality workflow runs the static smoke check and browser regression suite. CI results are evidence of automated checks, not a substitute for testing on physical devices and real user data.
+
+## Data storage and privacy
+
+- Transaction and settings records are stored in the current browser profile's LocalStorage.
+- Data is not uploaded to a Hisab server because this project currently has no application backend.
+- Browser profiles are isolated: data does not automatically move between phones, browsers, or computers.
+- The optional PIN is a convenience screen lock, not account authentication and not encryption.
+- JSON exports and automatic backups are not encrypted. Treat them as sensitive financial documents.
+- Browser data clearing, profile loss, device failure, or private-browsing behavior can result in data loss.
+
+**Recommended:** Export JSON backups regularly, keep at least one copy outside the device/browser, and verify a backup before deleting browser data. See [SECURITY.md](SECURITY.md).
+
+## Data integrity
+
+The app includes safeguards for concurrent browser tabs and backup recovery. Writes are coordinated with the Web Locks API where available. Browsers without the required locking support fail closed for data mutations rather than silently risking conflicting writes. These safeguards improve data integrity; they are not security or encryption controls.
+
+## Project documentation
+
+- [Security policy and data handling](SECURITY.md)
+- [Architecture and design notes](docs/ARCHITECTURE.md)
+- [Contributing guide](CONTRIBUTING.md)
+- [Release checklist](docs/RELEASE_CHECKLIST.md)
+- [Manual QA checklist](tests/QA-CHECKLIST.md)
+
+## Contributing
+
+Bug reports, documentation improvements, and carefully scoped fixes are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and use the repository issue and pull-request templates.
+
+Changes must preserve existing LocalStorage keys, backup compatibility, and user data unless a reviewed migration with a tested recovery path is included.
+
+## Project status
+
+Hisab is a personal-use project with automated browser regression coverage. It is not presented as a regulated financial service, accounting system, or secure vault. See the security documentation for known limitations.
+
+## License
+
+No license file is currently included. Unless and until a license is added by the copyright holder, the repository should not be assumed to grant permission to reuse, modify, or redistribute its code.
