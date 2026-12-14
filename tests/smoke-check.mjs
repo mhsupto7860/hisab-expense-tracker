@@ -61,7 +61,7 @@ assert.equal(manifest.name, "হিসাব — আপনার টাকার
 assert.equal(manifest.display, "standalone");
 assert.ok(manifest.icons.some((icon) => icon.src === "assets/app-icon.svg"));
 assert.ok(serviceWorker.includes("CACHE_NAME"));
-assert.ok(serviceWorker.includes("caches.match(event.request)"));
+assert.ok(serviceWorker.includes("caches.match(request)"));
 assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest" />'));
 assert.ok(html.includes('id="installAppButton"'));
 console.log("PWA manifest, install prompt and offline shell checks passed.");
