@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="title desc">
+  <title id="title">Hisab — Your money, clearly understood</title>
+  <desc id="desc">A deep teal and emerald branded banner for the Bengali-first personal finance tracker Hisab.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071F2B"/><stop offset=".58" stop-color="#0B514B"/><stop offset="1" stop-color="#0E766E"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B7F7D5" stop-opacity=".24"/><stop offset="1" stop-color="#B7F7D5" stop-opacity="0"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#001B1B" flood-opacity=".3"/></filter>
+  </defs>
+  <rect width="1280" height="440" rx="30" fill="url(#bg)"/>
+  <circle cx="1120" cy="70" r="270" fill="url(#glow)"/>
+  <circle cx="1030" cy="420" r="250" fill="none" stroke="#B7F7D5" stroke-opacity=".12" stroke-width="2"/>
+  <circle cx="1120" cy="420" r="190" fill="none" stroke="#B7F7D5" stroke-opacity=".10" stroke-width="2"/>
+  <g transform="translate(88 86)">
+    <rect width="86" height="86" rx="25" fill="#D7FBE8"/>
+    <path d="M22 27h42M22 43h42M22 59h27" stroke="#07584F" stroke-width="7" stroke-linecap="round"/>
+    <path d="M53 55l9 9 17-21" fill="none" stroke="#0D947A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="88" y="236" fill="#F2FFF8" font-family="Inter, Noto Sans Bengali, sans-serif" font-size="82" font-weight="800" letter-spacing="-3">হিসাব <tspan fill="#9DE8C3">· Hisab</tspan></text>
+  <text x="92" y="292" fill="#D4F5E4" font-family="Inter, sans-serif" font-size="27" font-weight="500">Your money, clearly understood.</text>
+  <text x="92" y="350" fill="#B6DCD0" font-family="Inter, sans-serif" font-size="18" letter-spacing="2.8">BENGALI-FIRST  ·  OFFLINE-FRIENDLY  ·  PRIVACY-CONSCIOUS</text>
+  <g transform="translate(840 112)" filter="url(#shadow)">
+    <rect width="340" height="224" rx="25" fill="#F5FFF9"/>
+    <text x="30" y="42" fill="#52736A" font-family="Inter, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6">MONTHLY OVERVIEW</text>
+    <text x="30" y="91" fill="#123E36" font-family="Inter, sans-serif" font-size="35" font-weight="800">৳ ২৪,৫০০</text>
+    <text x="30" y="119" fill="#6B8980" font-family="Inter, sans-serif" font-size="13">Illustrative dashboard preview</text>
+    <path d="M30 180 C65 165 82 174 111 151 S158 158 184 132 S230 147 257 112 S291 119 310 86" fill="none" stroke="#0B947A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M30 180 C65 165 82 174 111 151 S158 158 184 132 S230 147 257 112 S291 119 310 86 L310 195 L30 195Z" fill="#0B947A" opacity=".10"/>
+    <circle cx="310" cy="86" r="7" fill="#0B947A"/>
+  </g>
+  <text x="1178" y="404" fill="#D5F4E5" text-anchor="end" font-family="Inter, sans-serif" font-size="13" opacity=".75">hisab-expense-tracker</text>
+</svg>

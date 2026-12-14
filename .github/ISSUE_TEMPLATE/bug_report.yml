@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a reproducible problem in Hisab.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include real financial records, PINs, exported backups, or other personal information."
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open ... 2. Select ... 3. Observe ..."
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: "e.g. Chrome on Android"
+  - type: input
+    id: device
+    attributes:
+      label: Device / operating system
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Use synthetic examples only.
