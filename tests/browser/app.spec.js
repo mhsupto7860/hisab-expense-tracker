@@ -441,3 +441,24 @@ test("restores keyboard focus to the control that opened each dialog", async ({ 
   await page.keyboard.press("Escape");
   await expect(page.locator("#backupButton")).toBeFocused();
 });
+
+
+test("publishes an installable manifest and an offline app shell", async ({ page, request }) => {
+  const manifestResponse = await request.get("/manifest.webmanifest");
+  expect(manifestResponse.ok()).toBeTruthy();
+  const manifest = await manifestResponse.json();
+  expect(manifest.name).toBe("হিসাব — আপনার টাকার গল্প");
+  expect(manifest.short_name).toBe("হিসাব");
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.scope).toBe("./");
+  expect(manifest.icons.some((icon) => icon.src === "assets/app-icon.svg")).toBe(true);
+
+  const workerResponse = await request.get("/service-worker.js");
+  expect(workerResponse.ok()).toBeTruthy();
+  const worker = await workerResponse.text();
+  expect(worker).toContain('const CACHE_NAME = "hisab-shell-v1"');
+  expect(worker).toContain('request.mode === "navigate"');
+  expect(worker).toContain('caches.match("./index.html")');
+  await expect(page.locator("#installAppButton")).toBeHidden();
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "manifest.webmanifest");
+});
