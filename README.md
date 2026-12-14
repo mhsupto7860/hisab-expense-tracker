@@ -90,4 +90,4 @@ Hisab is a personal-use project with automated browser regression coverage. It i
 
 ## License
 
-No license file is currently included. Unless and until a license is added by the copyright holder, the repository should not be assumed to grant permission to reuse, modify, or redistribute its code.
+This project is licensed under the [MIT License](LICENSE). You may use, modify, and redistribute the software under the terms of that license.
