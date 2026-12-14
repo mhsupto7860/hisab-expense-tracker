@@ -9,6 +9,8 @@ const webDir = resolve(root, "www");
 await rm(webDir, { recursive: true, force: true });
 await mkdir(webDir, { recursive: true });
 await cp(resolve(root, "index.html"), resolve(webDir, "index.html"));
+await cp(resolve(root, "manifest.webmanifest"), resolve(webDir, "manifest.webmanifest"));
+await cp(resolve(root, "service-worker.js"), resolve(webDir, "service-worker.js"));
 
 const assetsDir = resolve(root, "assets");
 if (existsSync(assetsDir)) {
