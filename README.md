@@ -159,7 +159,7 @@ If Hisab is useful to you, consider giving the repository a ⭐ on GitHub.
 
 Hisab can also be packaged as an installable Android app with Capacitor. The Android wrapper loads the same local-first app bundle; it does not add accounts, cloud sync, or server-side storage. App data is stored separately from the browser version, so export a JSON backup in the browser and restore it inside the Android app when moving existing records.
 
-**Requirements:** Node.js 22, Java 21, Android SDK (API 26+ device support; the build workflow uses Android SDK 36).
+**Requirements:** Node.js 24, Java 21, Android SDK (API 26+ device support; the build workflow uses Android SDK 36).
 
 ```bash
 npm install
