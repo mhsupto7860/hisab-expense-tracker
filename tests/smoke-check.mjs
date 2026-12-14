@@ -53,3 +53,15 @@ assert.equal(capacitorConfig.appId, "com.mhsupto7860.hisab");
 assert.equal(capacitorConfig.appName, "হিসাব");
 assert.equal(capacitorConfig.webDir, "www");
 assert.ok(packageJson.scripts["android:build"], "Android debug build script must be documented");
+
+
+const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
+assert.equal(manifest.name, "হিসাব — আপনার টাকার গল্প");
+assert.equal(manifest.display, "standalone");
+assert.ok(manifest.icons.some((icon) => icon.src === "assets/app-icon.svg"));
+assert.ok(serviceWorker.includes("CACHE_NAME"));
+assert.ok(serviceWorker.includes("caches.match(request)"));
+assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest" />'));
+assert.ok(html.includes('id="installAppButton"'));
+console.log("PWA manifest, install prompt and offline shell checks passed.");

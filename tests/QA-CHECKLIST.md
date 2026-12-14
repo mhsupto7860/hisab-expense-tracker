@@ -36,6 +36,14 @@ Run these checks in a separate browser profile or with a disposable copy of the 
 - [ ] Confirm the other tab receives storage updates and renders the latest saved state.
 - [ ] Verify unsupported browsers fail closed with a clear message instead of silently writing without cross-tab coordination.
 
+## Installability and offline behavior
+- [ ] On supported Android/desktop browsers, verify the install action appears only when the browser offers installation and opens the native install prompt.
+- [ ] Verify the installed app launches in standalone display mode with the Hisab app name and icon.
+- [ ] Load the hosted app online once, then use airplane mode and reload; verify the app shell opens and previously stored records remain visible.
+- [ ] Confirm adding/editing records still uses LocalStorage and that service-worker caches contain only app-shell resources, never transaction JSON or backup files.
+- [ ] Deploy a new app version and verify the service worker updates without deleting LocalStorage records.
+- [ ] Verify offline startup is not promised before the first successful online load and that browser storage eviction remains a documented data-loss risk.
+
 ## Accessibility and browser compatibility
 - [ ] Open each dialog and use Tab / Shift+Tab; focus should remain inside the active dialog.
 - [ ] Verify Escape closes ordinary dialogs but does not dismiss the full-screen PIN lock.
