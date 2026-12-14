@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/hisab-banner.svg" alt="Hisab — Your money, clearly understood" width="100%"/>
+
 # হিসাব · Hisab
 
 ### A calm, simple way to understand your money.
