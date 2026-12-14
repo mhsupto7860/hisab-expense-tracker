@@ -33,7 +33,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Install Chromium
+      - name: Install Playwright browsers (Chromium, Firefox and WebKit)
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Run real-browser regression tests
         run: npm test
