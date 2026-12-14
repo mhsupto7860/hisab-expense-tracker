@@ -424,3 +424,20 @@ test("invalid backup is rejected without changing current data", async ({ page }
   await expect(page.locator("#backupStatus")).toContainText("সমর্থিত ব্যাকআপ নয়");
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(before);
 });
+
+test("restores keyboard focus to the control that opened each dialog", async ({ page }) => {
+  await page.locator("#addButton").click();
+  await expect(page.locator("#title")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#addButton")).toBeFocused();
+
+  await page.locator("#settingsButton").click();
+  await expect(page.locator("#monthlyBudgetInput")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#settingsButton")).toBeFocused();
+
+  await page.locator("#backupButton").click();
+  await expect(page.locator("#exportBackup")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#backupButton")).toBeFocused();
+});
