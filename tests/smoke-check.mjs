@@ -43,3 +43,13 @@ assert.equal((html.match(/sum \+ item\.amount/g) || []).length, 0, "No floating-
 assert.ok(html.includes("if (localStorage.getItem(STORAGE_KEY) !== expectedState.transactions"), "Restore must detect concurrent transaction changes");
 
 console.log("Static smoke check passed.");
+
+const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const capacitorConfig = JSON.parse(readFileSync(new URL("../capacitor.config.json", import.meta.url), "utf8"));
+assert.equal(packageJson.dependencies["@capacitor/core"], "9.2.0");
+assert.equal(packageJson.dependencies["@capacitor/android"], packageJson.dependencies["@capacitor/core"]);
+assert.equal(packageJson.devDependencies["@capacitor/cli"], packageJson.dependencies["@capacitor/core"]);
+assert.equal(capacitorConfig.appId, "com.mhsupto7860.hisab");
+assert.equal(capacitorConfig.appName, "হিসাব");
+assert.equal(capacitorConfig.webDir, "www");
+assert.ok(packageJson.scripts["android:build"], "Android debug build script must be documented");
