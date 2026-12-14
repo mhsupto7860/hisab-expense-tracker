@@ -167,7 +167,7 @@
       .type-pill.income { color: #168a64; background: var(--green-soft); }
       .type-pill.expense { color: #ca5d62; background: var(--red-soft); }
       .row-actions { display: flex; justify-content: flex-end; gap: 3px; }
-      .icon-btn { border: 0; background: transparent; color: #a2adba; border-radius: 7px; padding: 6px; display: grid; place-items: center; transition: .16s; }
+      .icon-btn { min-width: 40px; min-height: 40px; border: 0; background: transparent; color: #a2adba; border-radius: 7px; padding: 6px; display: grid; place-items: center; transition: .16s; }
       .icon-btn:hover { color: var(--green-dark); background: #eaf7f2; }
       .icon-btn.delete:hover { color: #d15e63; background: var(--red-soft); }
       .icon-btn svg { width: 15px; height: 15px; }
@@ -534,6 +534,20 @@
         const BACKUP_HISTORY_KEY = "hisab-backup-history-v1";
         const BACKUP_APP_ID = "hisab-expense-tracker";
         const BACKUP_VERSION = 1;
+        const dialogReturnFocus = new Map();
+
+        function rememberDialogTrigger(dialogId) {
+          const active = document.activeElement;
+          dialogReturnFocus.set(dialogId, active instanceof HTMLElement ? active : null);
+        }
+
+        function restoreDialogTrigger(dialogId) {
+          const trigger = dialogReturnFocus.get(dialogId);
+          dialogReturnFocus.delete(dialogId);
+          if (trigger && trigger.isConnected && !trigger.hasAttribute("disabled") && !trigger.closest("[hidden]")) {
+            trigger.focus();
+          }
+        }
         const MAX_BACKUP_FILE_BYTES = 20 * 1024 * 1024;
         const LOCAL_STORAGE_WARNING_BYTES = 3.5 * 1024 * 1024;
         const DEFAULT_SETTINGS = Object.freeze({
@@ -912,9 +926,11 @@
           document.body.style.overflow = "";
           els.backupFile.value = "";
           setBackupStatus("");
+          restoreDialogTrigger("backupBackdrop");
         }
 
         function openBackupModal() {
+          rememberDialogTrigger("backupBackdrop");
           setBackupStatus("");
           updateBackupInfo();
           els.backupBackdrop.classList.add("open");
@@ -1535,6 +1551,7 @@
         }
 
         function openSettings() {
+          rememberDialogTrigger("settingsBackdrop");
           settingsSnapshotAtOpen = JSON.stringify(settings);
           $("#monthlyBudgetInput").value = settings.monthlyBudget || "";
           $("#hideAmountsInput").checked = Boolean(settings.hideAmounts);
@@ -1551,6 +1568,7 @@
           $("#settingsBackdrop").classList.remove("open");
           document.body.style.overflow = "";
           $("#settingsForm").reset();
+          restoreDialogTrigger("settingsBackdrop");
         }
 
         function refreshLockButton() {
@@ -1566,6 +1584,7 @@
         }
 
         function openModal(transaction = null) {
+          rememberDialogTrigger("modalBackdrop");
           editingId = transaction ? transaction.id : null;
           editingOriginal = transaction ? { ...transaction } : null;
           setType(transaction ? transaction.type : "expense");
@@ -1589,6 +1608,7 @@
           editingId = null;
           editingOriginal = null;
           setType("expense");
+          restoreDialogTrigger("modalBackdrop");
         }
 
         $("#addButton").addEventListener("click", () => openModal());
