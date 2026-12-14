@@ -8,7 +8,10 @@ Hisab is a static, browser-based application. The main application is delivered 
 
 - The browser renders the interface and executes application logic.
 - Transaction and settings persistence uses browser LocalStorage.
-- The app is designed to work offline after it has loaded, within the limits of browser caching and storage behavior.
+- A service worker caches the application shell and uses a network-first navigation strategy with an offline cached entry-point fallback.
+- Static same-origin shell resources use cache-first behavior. Third-party requests and non-GET requests are not cached.
+- Transaction data remains in LocalStorage and is never placed in the service-worker cache. Browser storage eviction can still remove both app cache and local records; JSON backups remain essential.
+- The PWA install prompt is shown only when the browser exposes the install event. iOS users may need to use the browser share/menu action to add the app to their home screen.
 - Excel export, JSON backup/restore, and print-to-PDF are client-side workflows.
 
 ## Persistence and concurrency
@@ -39,6 +42,6 @@ LocalStorage is readable and modifiable by anyone with access to the browser pro
 
 ## Android packaging
 
-The optional Android wrapper uses Capacitor 9.2.0 and packages the same `index.html` plus static assets into `www/`. The `www/` and `android/` directories are generated and intentionally ignored by Git; run `npm run android:add` once to scaffold the native project, then `npm run android:build` to sync and build a debug APK. GitHub Actions also creates the native project from a clean checkout and uploads the debug APK as a workflow artifact.
+The optional Android wrapper uses Capacitor 9.2.0 and packages the same `index.html` plus static assets into `www/`. The `www/` and `android/` directories are generated and intentionally ignored by Git; run `npm run android:add` once to scaffold the native project, then `npm run android:build` to sync and build a debug APK. The PWA manifest and service-worker files are also copied into the Android web bundle; service-worker registration is restricted to the hosted HTTPS web app, not the Capacitor localhost origin. GitHub Actions also creates the native project from a clean checkout and uploads the debug APK as a workflow artifact.
 
 Android WebView storage is separate from Chrome/browser LocalStorage. Users must export a JSON backup from the browser and import it into the Android app to migrate existing records. The debug artifact is for testing; production distribution requires a protected release-signing key and a signed release build.
