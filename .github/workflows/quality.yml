@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: Parse inline JavaScript and check key safeguards
         run: node tests/smoke-check.mjs
+      - name: Validate Capacitor Android packaging configuration
+        run: node tests/android-packaging-check.mjs
 
   browser-tests:
     runs-on: ubuntu-24.04
