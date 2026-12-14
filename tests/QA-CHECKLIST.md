@@ -45,6 +45,6 @@ Run these checks in a separate browser profile or with a disposable copy of the 
 
 ## Automated Chromium coverage
 
-The Playwright suite in `tests/browser/app.spec.js` runs on every push and pull request in Chromium, Firefox and WebKit. It covers decimal totals, automatic-backup recovery, JSON backup export/import, Excel ZIP integrity, Chromium PDF generation, invalid backup rejection, concurrent multi-tab additions, stale edit/settings/restore/delete conflicts, unsupported-lock behavior, responsive overflow and keyboard focus trapping. CI uploads the Playwright report for 14 days.
+The Playwright suite in `tests/browser/app.spec.js` runs on every push and pull request in three desktop browser engines: Chromium, Firefox and WebKit. It covers decimal totals, automatic-backup recovery, JSON backup export/import, Excel ZIP integrity, Chromium PDF generation, invalid backup rejection, concurrent multi-tab additions, stale edit/settings/restore/delete conflicts, unsupported-lock behavior, responsive overflow and keyboard focus trapping. CI uploads the Playwright report for 14 days.
 
-Automated Chromium tests do not replace manual verification of actual Excel rendering, physical/PDF printing, screen readers, Safari/Firefox or browser storage-quota failures.
+Automated browser tests do not replace manual verification of actual Excel rendering in spreadsheet software, physical/PDF printing, screen readers, real Android/iOS devices, or browser storage-quota failures. The PDF byte-generation assertion is Chromium-only; print-layout behavior still needs manual review.
