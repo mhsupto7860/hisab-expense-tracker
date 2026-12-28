@@ -81,7 +81,7 @@ Then serve the folder over localhost and open the provided local URL. Use localh
 
 ## Development
 
-**Requirements:** Node.js and npm. Browser regression tests use Playwright.
+**Requirements:** Node.js 24 or later and npm. Browser regression tests use Playwright.
 
 ```bash
 npm install
@@ -95,7 +95,9 @@ To run the Chromium browser project only:
 npm run test:browser
 ```
 
-The GitHub Actions quality workflow runs the static smoke check and browser tests. Automated checks do not replace physical-device, assistive-technology, or real-world export/print testing.
+The GitHub Actions quality workflow runs static safeguards, Pages/Android packaging checks, and real-browser tests on Node.js 24. Automated checks do not replace physical-device, assistive-technology, or real-world export/print testing.
+
+GitHub Pages publishes a clean `dist/` bundle containing only the app entry point, manifest, service worker, and static assets. Repository documentation, tests, and workflow files are not copied to the public site. Preview the deployment package locally with `npm run pages:prepare`.
 
 ## Your data, your responsibility
 
