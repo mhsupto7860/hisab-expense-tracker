@@ -64,6 +64,8 @@ assert.ok(manifest.icons.some((icon) => icon.src === "assets/app-icon.svg"));
 assert.ok(serviceWorker.includes('const CACHE_NAME = "hisab-shell-v2"'));
 assert.ok(serviceWorker.includes('request.mode === "navigate"'));
 assert.ok(serviceWorker.includes("request.destination"));
+assert.ok(serviceWorker.includes("if (!STATIC_DESTINATIONS.has(request.destination)) return;"));
+assert.ok(serviceWorker.includes("Keep the manifest fresh when online"));
 assert.ok(serviceWorker.includes("cache.match(request)"));
 assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest" />'));
 assert.ok(html.includes('id="installAppButton"'));
