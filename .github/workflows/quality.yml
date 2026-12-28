@@ -17,9 +17,11 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Parse inline JavaScript and check key safeguards
         run: node tests/smoke-check.mjs
+      - name: Validate Pages publishing package
+        run: node tests/pages-packaging-check.mjs
       - name: Validate Capacitor Android packaging configuration
         run: node tests/android-packaging-check.mjs
 
@@ -32,7 +34,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Install Playwright browsers (Chromium, Firefox and WebKit)

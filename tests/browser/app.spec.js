@@ -456,9 +456,11 @@ test("publishes an installable manifest and an offline app shell", async ({ page
   const workerResponse = await request.get("/service-worker.js");
   expect(workerResponse.ok()).toBeTruthy();
   const worker = await workerResponse.text();
-  expect(worker).toContain('const CACHE_NAME = "hisab-shell-v1"');
+  expect(worker).toContain('const CACHE_NAME = "hisab-shell-v2"');
   expect(worker).toContain('request.mode === "navigate"');
-  expect(worker).toContain('caches.match("./index.html")');
+  expect(worker).toContain('cache.match(APP_ENTRY_URL)');
+  expect(worker).toContain('if (!STATIC_DESTINATIONS.has(request.destination)) return;');
+  expect(worker).toContain('Keep the manifest fresh when online');
   await expect(page.locator("#installAppButton")).toBeHidden();
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "manifest.webmanifest");
 });

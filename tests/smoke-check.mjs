@@ -46,6 +46,7 @@ console.log("Static smoke check passed.");
 
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const capacitorConfig = JSON.parse(readFileSync(new URL("../capacitor.config.json", import.meta.url), "utf8"));
+assert.equal(packageJson.engines.node, ">=24");
 assert.equal(packageJson.dependencies["@capacitor/core"], "9.2.0");
 assert.equal(packageJson.dependencies["@capacitor/android"], packageJson.dependencies["@capacitor/core"]);
 assert.equal(packageJson.devDependencies["@capacitor/cli"], packageJson.dependencies["@capacitor/core"]);
@@ -53,15 +54,19 @@ assert.equal(capacitorConfig.appId, "com.mhsupto7860.hisab");
 assert.equal(capacitorConfig.appName, "হিসাব");
 assert.equal(capacitorConfig.webDir, "www");
 assert.ok(packageJson.scripts["android:build"], "Android debug build script must be documented");
-
+assert.ok(packageJson.scripts["pages:prepare"], "Pages bundle preparation must be available");
 
 const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 assert.equal(manifest.name, "হিসাব — আপনার টাকার গল্প");
 assert.equal(manifest.display, "standalone");
 assert.ok(manifest.icons.some((icon) => icon.src === "assets/app-icon.svg"));
-assert.ok(serviceWorker.includes("CACHE_NAME"));
-assert.ok(serviceWorker.includes("caches.match(request)"));
+assert.ok(serviceWorker.includes('const CACHE_NAME = "hisab-shell-v2"'));
+assert.ok(serviceWorker.includes('request.mode === "navigate"'));
+assert.ok(serviceWorker.includes("request.destination"));
+assert.ok(serviceWorker.includes("if (!STATIC_DESTINATIONS.has(request.destination)) return;"));
+assert.ok(serviceWorker.includes("Keep the manifest fresh when online"));
+assert.ok(serviceWorker.includes("cache.match(request)"));
 assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest" />'));
 assert.ok(html.includes('id="installAppButton"'));
 console.log("PWA manifest, install prompt and offline shell checks passed.");
