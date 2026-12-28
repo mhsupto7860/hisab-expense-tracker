@@ -40,6 +40,10 @@ LocalStorage is readable and modifiable by anyone with access to the browser pro
 - Playwright tests exercise key user flows across Chromium, Firefox, and WebKit in CI.
 - Manual testing remains necessary for physical devices, browser-specific storage behavior, assistive technology, and real-world print/export workflows.
 
+## Deployment
+
+GitHub Pages is deployed from a generated `dist/` directory, not the repository root. `scripts/prepare-pages.mjs` copies only `index.html`, the PWA manifest, the service worker, and static assets into the publishable bundle. Repository documentation, tests, and CI configuration remain available in GitHub but are not included in the public site. The generated directory is ignored by Git and verified by `tests/pages-packaging-check.mjs`.
+
 ## Android packaging
 
 The optional Android wrapper uses Capacitor 9.2.0 and packages the same `index.html` plus static assets into `www/`. The `www/` and `android/` directories are generated and intentionally ignored by Git; run `npm run android:add` once to scaffold the native project, then `npm run android:build` to sync and build a debug APK. The PWA manifest and service-worker files are also copied into the Android web bundle; service-worker registration is restricted to the hosted HTTPS web app, not the Capacitor localhost origin. GitHub Actions also creates the native project from a clean checkout and uploads the debug APK as a workflow artifact.
