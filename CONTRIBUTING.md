@@ -40,7 +40,7 @@ node tests/android-packaging-check.mjs
 5. Keep accessibility, keyboard behavior, responsive layouts, and Bengali text support in mind.
 6. Keep the Node.js version aligned with `.nvmrc` and CI workflows.
 7. Update README, SECURITY, QA, or architecture documentation when behavior or limitations change.
-7. Do not claim encryption, authentication, cloud sync, or device compatibility unless implemented and tested.
+8. Do not claim encryption, authentication, cloud sync, or device compatibility unless implemented and tested.
 
 ## Pull request process
 
