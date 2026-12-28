@@ -1,4 +1,5 @@
-const CACHE_NAME = "hisab-shell-v1";
+// Change this version whenever the precached app-shell file list changes.
+const CACHE_NAME = "hisab-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +7,9 @@ const APP_SHELL = [
   "./assets/favicon.svg",
   "./assets/app-icon.svg"
 ];
+const STATIC_DESTINATIONS = new Set(["style", "script", "image", "font"]);
+const APP_ENTRY_URL = new URL("./index.html", self.registration.scope).href;
+const MANIFEST_PATH = new URL("./manifest.webmanifest", self.registration.scope).pathname;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -33,27 +37,50 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match("./index.html")) || Response.error())
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") {
+          await cache.put(APP_ENTRY_URL, response.clone());
+        }
+        return response;
+      } catch {
+        return (await cache.match(APP_ENTRY_URL)) || Response.error();
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+  // Keep the manifest fresh when online; use the precached copy when offline.
+  if (url.pathname === MANIFEST_PATH) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        return (await cache.match(request)) || Response.error();
       }
-      return response;
-    }))
-  );
+    })());
+    return;
+  }
+
+  // Do not cache fetch/XHR responses or arbitrary same-origin GET requests.
+  if (!STATIC_DESTINATIONS.has(request.destination)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+
+    const response = await fetch(request);
+    if (response.ok && response.type === "basic") {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  })());
 });
