@@ -1,4 +1,4 @@
-// Change this version whenever the precached app-shell file list changes.
+// Bump this version whenever any precached app-shell asset changes.
 const CACHE_NAME = "hisab-shell-v2";
 const APP_SHELL = [
   "./",
